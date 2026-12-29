@@ -25,6 +25,12 @@
 
 自己试一次。先把 `X0.G` 接到 `net_y`，进入「进阶实验」。把它修回 `net_a`，再将 `X1.G` 接到 `net_y`。核对两处改动，点「用当前结果续讲」。即使没过关也能带回接线。回看「错脚数与通过项数」，找出哪一列修好了，哪一列新出错了。撤销可回到进入实验前的接线。
 
+## 用自己的接线出题
+
+把 X0.G 从 net_a 接到 net_y，点播放区的「用这组数据出题」。两个源极都对，能说明六个引脚都对吗？逐行对比实际网络与目标，再分别判断第九项的差异数和第十项的比较结果。答完点「继续推导」核对。
+
+在题目里把 X0.G 拖回 net_a，试着再答一次。进阶实验还可构造每列引脚数都吻合却有两脚接错的例子。表中的实际通过项数与本关达成情况分别显示。
+
 用「跳到预测题」重做任一题，用「撤销」回到上一次接线。点 **English** 切换语言，点 **CC** 显示双语字幕。
 
 本例用教材标注识别器件和提取网络。教材来自 Yongfu Li 的 [EDA Learning · LVS engine pass](https://github.com/yongfu-li/eda-learning/blob/003bcd49e3794e6cfd2680181cdbd347d673ad07/courses/learn_lvs/module04-01-lvs-engine/README.md)，原教材采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。FanqinZeng 改编互动演示与讲解。

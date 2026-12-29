@@ -772,7 +772,7 @@ function beforeTally(s) {
   if(!edit||edit.movedCount>1||edit.before===edit.after||!columns.includes(edit.before))return null
   return solve(setPin(s,edit.key,edit.before))
 }
-const checksPassed=r=>r.checks.filter(([actual,target])=>actual===target).length
+const checksPassed=(r,end=r.checks.length)=>r.checks.slice(0,end).filter(([actual,target])=>actual===target).length
 function swapFacts(s,r,sErrors) {
   const firstOff=columnCounts(r).find(col=>col.actual!==col.target)
   const n=r.compare.mismatch_count, passed=checksPassed(r)
@@ -1002,6 +1002,26 @@ export function cues(s) {
     add('swapProof','错脚数与通过项数','Pin errors and passed checks',words(0),words(1))
     list.at(-1).beats=swapBeats
   }else{
+    // The edited route can contain bad gates and drains even when the
+    // preceding source-only question was answered with zero differences.
+    add('scorePredict','六脚合查，能过几项？','Checks across all six pins',
+      '再查全部六个引脚。前八项不受换线影响。最后两项分别要求零差异和比较为真。十项能过几项？',
+      'Check all six pins. Rewiring leaves the first eight checks unchanged. The last two require zero errors and a true comparison. How many of the ten pass?',1800)
+    const first=r.pins.find(pin=>!pin.ok)
+    const trace=first?first.id+'  '+first.mapped+' ≠ '+first.expected:''
+    const structural=checksPassed(r,8)
+    const choices=[0,1,2].map(extra=>[structural+extra+' 项',structural+extra+' checks'])
+    list.at(-1).quiz={live:true,
+      ask:['只按当前接线，十项检查中有几项通过？','For the current wiring, how many of the ten checks pass?'],
+      choices,correct:passed-structural,
+      note:first?[
+        trace+'。六脚共错 '+n+' 处。差异非零，比较为假，第九和第十项一起失败。通过 '+passed+' 项。',
+        trace+'. '+n+(n===1?' pin differs':' pins differ')+'. The count is nonzero and the comparison is false. Checks 9 and 10 both fail. '+passed+' checks pass.'
+      ]:[
+        '六个引脚逐一相符。差异为零，比较为真，第九和第十项一起通过。通过 '+passed+' 项。',
+        'All six pins match. The count is zero and the comparison is true. Checks 9 and 10 both pass. '+passed+' checks pass.'
+      ]
+    }
     const facts=swapFacts(s,r,sErrors)
     add('swapProof','错脚数与通过项数','Pin errors and passed checks',facts.map(f=>f.zh).join(''),facts.map(f=>f.en).join(''))
     list.at(-1).facts=facts
@@ -1135,6 +1155,7 @@ function focusInfo(frame,r,id,t,edited,position,fact) {
       return focus.key==='counts'?{allNets:true}:focus.key==='score'&&edited?{key:p.id}:{pair:'S'}
     }
     case 'swap': case 'sources': return {pair:'S'}
+    case 'scorePredict': return {key:rowKeys[indexed(t,6)]}
     case 'restorePair': {
       if(!edited) {
         const {id:step,phase:travel}=position
@@ -1157,7 +1178,7 @@ function board(frame,r,id,t,L,edited,position,fact) {
   const checked=badGateFrames.has(id)||['golden','feedback','swapProof','scope','faultGolden','restorePair'].includes(id)||
     (['trace','repair'].includes(id) && t>.55)
   const compareIndex=id==='scan'?indexed(t,r.pins.length):-1
-  const predicting=id==='faultReport'||(edited&&['ready','fault','swap'].includes(id))
+  const predicting=id==='faultReport'||(edited&&['ready','fault','swap','scorePredict'].includes(id))
   const hideNames=predicting&&id==='fault'
   const displayed=p=>!predicting&&(checked || frame.revision>0 || r.pins.indexOf(p)<=compareIndex)
   const current = r.pins.find(p=>p.id===focus.key)
@@ -1567,27 +1588,83 @@ function branchPanel(frame,r,t,L){
   const label=p.ok?tr('加入匹配集合','Add the layout net'):tr('写入一条差异','Record one mismatch')
   return out+show(banner(390,label,color),t,.51,.78)
 }
-function sourcePanel(r,id,t,L){
+function sourcePanel(r,t,L){
   const tr=(zh,en)=>L?en:zh
   const pins=r.pins.filter(pin=>pin.pin==='S')
-  const predict=id==='swap'
   let out=text(572,94,tr('引脚','Pin'),C.muted,18)
   out+=text(739,94,tr('实际','Actual'),C.muted,18,'middle')
   out+=text(872,94,tr('应接','Target'),C.muted,18,'middle')
   pins.forEach((p,i)=>{
     const y=162+98*i
-    const ink=predict?C.active:passColor(p.ok)
+    const ink=passColor(p.ok)
     out+=box(561,y-44,365,82,C.dark,10,C.grid)
     out+=text(578,y+7,p.id,C.fg,22)
     out+=text(739,y+7,p.mapped,ink,22,'middle')
     const rate=.12+i*.26
-    out+=show(text(806,y+8,predict?'?':p.ok?'=':'≠',ink,25,'middle')+
-      text(872,y+7,predict?'···':p.expected,C.fg,22,'middle'),t,rate,rate+.16)
+    out+=show(text(806,y+8,p.ok?'=':'≠',ink,25,'middle')+
+      text(872,y+7,p.expected,C.fg,22,'middle'),t,rate,rate+.16)
   })
   const n=pins.filter(pin=>!pin.ok).length
-  if(predict)return out+show(banner(388,tr('源极差异有几处？','How many source errors?'),C.active),t,.46,.63)
   const body=tr(`源极差异 ${n}     总差异 ${r.compare.mismatch_count}`,`Sources ${n}     All pins ${r.compare.mismatch_count}`)
   return out+show(banner(388,body,passColor(r.ok)),t,.7,.86)
+}
+
+// Aggregate counts deliberately use *all* pins. In the edited case even a
+// gate or drain can move onto a supply. Keep the references neutral until
+// the learner has compared the two source identities.
+function sourceQuestion(r,t,L,edited) {
+  const tr=(zh,en)=>L?en:zh
+  const counts=columnCounts(r).filter(col=>['vss','vdd'].includes(col.name))
+  let out=text(575,90,tr('源极','Source'),C.muted,19)
+    +text(720,90,tr('实接','Actual'),C.muted,19,'middle')
+    +text(874,90,tr('应接','Target'),C.muted,19,'middle')
+  for(const [k,p] of r.pins.filter(pin=>pin.pin==='S').entries()){
+    const y=131+56*k
+    out+=box(562,y-26,364,48,C.dark,8,C.grid)
+    out+=text(575,y+6,p.id,C.fg,22)
+    out+='<g data-actual="'+p.id+'">'+text(720,y+6,p.mapped,C.active,23,'middle')+'</g>'
+    out+=text(798,y+6,'?',C.muted,22,'middle')
+    out+='<g data-target="'+p.id+'">'+text(874,y+6,p.expected,C.fg,23,'middle')+'</g>'
+  }
+  // The two dots commit together. Until then the count table still
+  // describes the committed wiring, never an interpolated connection.
+  out+=line(563,228,925,228)
+  let sums=text(575,259,tr('全图脚数','All pins'),C.muted,18)
+    +text(720,259,tr('实接','Actual'),C.muted,18,'middle')
+    +text(874,259,tr('应接','Target'),C.muted,18,'middle')
+  counts.forEach(({name,actual,target},i)=>{
+    const y=296+i*38
+    sums+='<g data-count="'+name+'">'+text(575,y,name,C.fg,20)
+      +text(720,y,actual,C.active,21,'middle')+text(874,y,target,C.fg,21,'middle')+'</g>'
+  })
+  out+=show(sums,t,edited?.13:.40,edited?.35:.52)
+  return out+show(banner(388,tr('只看源极，几处不同？','How many sources differ?'),C.active),t,.58,.72)
+}
+
+function scoreQuestion(r,t,L){
+  const tr=(zh,en)=>L?en:zh
+  let out=text(575,86,tr('引脚','Pin'),C.muted,18)
+    +text(722,86,tr('实接映射','Mapped'),C.muted,18,'middle')
+    +text(870,86,tr('应接','Target'),C.muted,18,'middle')
+  // Follow the same order as the draggable rows on the left. A highlight
+  // walks every row, irrespective of whether its connection is correct.
+  rowKeys.forEach((id,i)=>{
+    const p=r.pins.find(pin=>pin.id===id),y=118+33*i+(i>=3?6:0)
+    const active=i===indexed(t,6)
+    out+=box(562,y-23,364,31,active?'#314e59':C.dark,6)
+    out+=text(575,y,p.id,C.fg,20)
+    out+='<g data-actual="'+id+'">'+text(722,y,p.mapped,C.active,20,'middle')+'</g>'
+    out+=text(798,y,'?',C.muted,19,'middle')
+    out+='<g data-target="'+id+'">'+text(870,y,p.expected,C.fg,20,'middle')+'</g>'
+  })
+  out+=line(563,309,925,309)
+  const structural=checksPassed(r,8)
+  const rule=(index,y,msg)=>box(562,y-21,52,27,C.grid,6)
+    +text(588,y,index,C.fg,18,'middle')+text(627,y,msg,C.fg,19)
+  out+=rule('1–8',337,tr('结构检查', 'Structure')+'   '+structural+' / 8')
+  out+=rule('9',368,tr('差异数为零？','Zero mismatches?'))
+  out+=rule('10',399,tr('比较结果为真？','Comparison true?'))
+  return out
 }
 
 // Animation uses the current phrase, even after switching tracks. On the
@@ -2044,7 +2121,9 @@ function panel(frame,r,id,t,L,edited,source,fact,position) {
   if(id==='typeGuard'||id==='ready')return guardPanel(frame,r,id,t,L)
   if(id==='pinset'||id==='missing')return pinsetPanel(frame,r,id,t,L)
   if(id==='decision')return branchPanel(frame,r,t,L)
-  if(id==='sources'||id==='swap')return sourcePanel(r,id,t,L)
+  if(id==='sources')return sourcePanel(r,t,L)
+  if(id==='swap')return sourceQuestion(r,t,L,edited)
+  if(id==='scorePredict')return scoreQuestion(r,t,L)
   if(id==='swapProof')return tallyPanel(source,r,L,edited,fact,position)
   if(id==='restorePair')return edited&&r.ok?transferPanel(r,L,fact):repairPanel(repairPlan(source,r),L,edited,fact,position)
   if(id==='golden')return countPanel(r,t,L)
@@ -2223,7 +2302,7 @@ export function labChanges(origin,draft) {
 export function assessLab(model, result, level, language=0) {
  const T=(zh,en)=>language?en:zh
  const repair=level===2,transfer=level===3
- const row=(label,value,ok)=>({label,value,ok})
+ const row=(label,value,ok,goal)=>({label,value,ok,goal})
  if(model.shapes){
   const shape=id=>model.shapes.find(p=>p.id===id)
   const v=shape('V'),c=shape('C')
@@ -2233,6 +2312,11 @@ export function assessLab(model, result, level, language=0) {
   const match=result.boolean[0].hit
   const bound=r=>!r.container?T('未包含','Not contained'):
     T('最小留量 ','Min margin ')+Math.min(...r.margins)
+  const verdict=fail=>fail?T('失败','Fail'):T('通过','Pass')
+  const enclosure=(name,r,wantFail)=>row(name+T(' 包围',''),
+    verdict(r.fail)+' · '+(r.container?T('最小 ','min ')+Math.min(...r.margins):T('未盖全','exposed')),
+    r.fail===wantFail,verdict(wantFail))
+  const target=level===1?2:4
   const zeros=b.margins?.filter(x=>x===0).length
   const pass=!a.fail&&(transfer?zeros===1:repair?!b.fail:area===2&&b.fail)
   const tag='V ('+v.x0+', '+v.y0+') · C ('+c.x0+', '+c.y0+') · '+T('重叠面积 ','Area ')+area+T('，M1 ', ', M1 ')+bound(a)+T('，M2 ', ', M2 ')+bound(b)
@@ -2266,10 +2350,13 @@ export function assessLab(model, result, level, language=0) {
     repair?T('让 V 在 M1 和 M2 上都通过包围检查。四边至少留一格，单层违规不计入本题。','Make both M1 and M2 enclose V with one unit on every side. Single-layer violations are outside this task.'):
     T('拖动 V 或 C。让 M1 包围通过，V 与 C 重叠恰好 2 平方格，M2 包围失败。','Move V or C. Pass M1 enclosure, overlap V and C by exactly 2 square units, and fail M2 enclosure.'),
    header:T('当前几何','Current geometry'),
-   rows:[row(T('M1 包围','M1 enclosure'),bound(a),!a.fail),row(T('V 与 C 交集','V ∩ C'),w+' × '+h+' = '+area,area===(level===1?2:4)),
-    row(repair?T('M2 包围达标','M2 must pass'):T('M2 包围失败','M2 must fail'),bound(b),repair?!b.fail:b.fail),
-    transfer?row(T('贴边数','Touching sides'),zeros??'—',zeros===1):row(T('布尔筛选','Boolean test'),match?T('命中','Match'):T('未命中','No match'),!match)],
+   columns:T(['检查项','实测','要求','达成'],['Check','Actual','Goal','Met?']),
+   rows:[enclosure('M1',a,false),row('V ∩ C',w+' × '+h+' = '+area,area===target,target),
+    enclosure('M2',b,!repair),
+    transfer?row(T('贴边数','Flush sides'),zeros??'—',zeros===1,1):
+      row(T('布尔筛选','Boolean'),match?T('命中','Match'):T('未命中','No match'),null,null)],
    note:T('违规 '+result.violations.length+' 条 · 布尔命中另计',result.violations.length+' violations · Boolean separate'),
+   rule:T('包围通过条件　四边最小留量 ≥ 1','Enclosure needs a minimum margin ≥ 1'),
    method:T('分别求两个方向的交集长度，再相乘。完整包含时才量四边，取最小值。','Multiply the two overlap lengths. Only after full containment, check the minimum of four margins.'),
    controls:T('拖动金色 V 或紫色 C，松手落格。按 N 切换对象，方向键移动。','Drag gold V or purple C to snap to the grid. Press N to select and use the arrows to move.')}
  }
@@ -2313,29 +2400,46 @@ export function assessLab(model, result, level, language=0) {
    repair?T('保持器件和绑定不变，修复所有接线，让十项基准检查都通过。','Keep devices and bindings fixed. Repair the wiring so all ten reference checks pass.'):
    T('横拖亮点，制造恰好两处错接，同时让每条网的引脚数都与原理图相同。','Drag the dots sideways. Create exactly two pin errors while preserving the pin count of every net.'),
   header:T('引脚数 · 实际 / 目标','Pins · actual / target'),
-  rows:nets.map(q=>row(q.net+' → '+q.name,q.actual+' / '+q.want,q.actual===q.want)),
-  note:transfer?T('差异 '+n+' 处 · 涉及 '+devices+' 只器件',n+' errors · '+devices+' devices affected'):
-   T('差异 '+n+' 处 · 基准通过 '+checked+' / '+checks.length,n+(n===1?' mismatch':' mismatches')+' · '+checked+' / '+checks.length+' checks pass'),
+  columns:T(['网名 → 绑定','引脚数','数量相符'],['Net → port','Pins','Same count?']),
+  rows:nets.map(q=>row(q.net+' → '+q.name,q.actual+' / '+q.want,q.actual===q.want,null)),
+  circuitOK:result.ok,
+  note:'LVS '+(result.ok?T('通过','pass'):T('未通过','fail'))+' · '+checked+' / '+checks.length+
+   T(' · 错接 '+n+' 脚',' · '+n+(n===1?' error':' errors'))+
+   (transfer?T(' · 涉及 '+devices+' 管',' on '+devices+(devices===1?' device':' devices')):''),
+  rule:transfer?T('计数相符 · 两管共错 3 脚','Balanced · 3 errors, 2 devices'):
+   repair?T('十项基准全过','Pass all 10 checks'):T('计数相符 · 恰好错 2 脚','Balanced · 2 errors'),
   method:T('每列分别数亮点，空心圆标出错接引脚的目标。数量吻合时，仍要沿每一行核对身份。','Count filled dots by column. Rings mark the correct nets of miswired pins. Check each row even if all counts match.'),
   controls:T('横拖亮点换线，轻点一行切到下一列。按 N 选引脚，方向键换线。','Drag a dot sideways or tap its row to cycle. Press N to select a pin and use the arrow keys to rewire.')}
 }
 
-// Labels are fixed by the teaching fixtures. Values below originate only from
-// the local model. ✓ / × indicate agreement with this task, not overall DRC/LVS.
+// A failed enclosure or a wiring error can be the goal. Keep the observed
+// result separate from the exercise, even when the task is already satisfied.
 export function labReadout(report,language){
  const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
  const text=(x,y,s,size=19,color='#edf6fa',anchor='start',bold=500)=>
   '<text x="'+x+'" y="'+y+'" fill="'+color+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+bold+'">'+escape(s)+'</text>'
  let out='<g class="readout" pointer-events="none"><rect x="542" y="9" width="405" height="412" rx="15" fill="#153447"/>'
- out+=text(565,49,report.header,23,'#93eed6','start',650)
- out+=text(565,81,language?'Compare with the task conditions':'对照本关目标',17,'#c1d3de')
+ const T=(zh,en)=>language?en:zh
+ const drc=report.columns.length===4
+ const ink=ok=>ok?'#91ecd2':'#ffd38a'
+ const xs=drc?[610,736,835,899]:[647,776,869]
+ out+=text(565,46,report.header,23,'#93eed6','start',650)
+ report.columns.forEach((label,j)=>{out+=text(xs[j],80,label,17,'#c1d3de','middle')})
  report.rows.forEach((r,k)=>{
-  const y=120+56*k,ink=r.ok?'#91ecd2':'#ffd38a'
+  const y=120+56*k
   out+='<rect x="558" y="'+(y-26)+'" width="372" height="46" rx="7" fill="#0d293c"/>'
-  out+=text(571,y+4,r.ok?'✓':'×',21,ink)+text(602,y+4,r.label,18)+text(916,y+4,r.value,18,ink,'end',600)
+  out+=text(xs[0],y+4,r.label,18,'#edf6fa','middle')+text(xs[1],y+4,r.value,18,'#edf6fa','middle',650)
+  if(r.ok===null){
+   out+=text(866,y+4,T('不计分','Not graded'),17,'#b9ced7','middle')
+   return
+  }
+  if(drc)out+=text(xs[2],y+4,r.goal,18,'#c1d3de','middle')
+  const state=drc?(r.ok?T('已达','Yes'):T('未达','No')):(r.ok?T('相同','Yes'):T('不同','No'))
+  out+=text(xs.at(-1),y+4,state,18,ink(r.ok),'middle',650)
  })
- out+=text(745,355,report.note,19,'#ffd588','middle',600)
- out+=text(745,393,language?'✓ meets the task · × needs work':'✓ 符合本关目标　× 还需调整',17,'#b9ced7','middle')
+ out+=text(745,350,report.note,18,drc?'#ffd588':ink(report.circuitOK),'middle',600)
+ const status=report.pass?T('条件已满足','Goal met'):T('条件未满足','Not met')
+ out+=text(745,393,drc?report.rule:status+' · '+report.rule,17,drc?'#b9ced7':ink(report.pass),'middle',600)
  return out+'</g>'
 }
 
@@ -2905,6 +3009,9 @@ function predictionList(){
 $('drills').onchange=e=>{
  const target=list.findIndex(q=>q.quiz&&q.id===e.target.value)
  e.target.selectedIndex=0
+ openPrediction(target)
+}
+function openPrediction(target){
  if(target<0||drag||lab)return
  // Land on exactly the frame reached by the automatic prediction pause.
  // The new attempt starts without the old choice, even if autoplay is on.
@@ -2931,8 +3038,11 @@ function transcriptText(q,j){
 // Keep the next reasoning steps navigable without publishing their conclusions
 // in an already-open transcript. Explicit jumps, submissions and skips unlock them.
 function transcriptView(){
+ // During a live prompt, an earlier explanation could already contain
+ // the score. Hide it from the first syllable, even before the pause.
+ const pending=choice<0&&(question||list[i].quiz?.live)
  let gate=Infinity
- if(question&&choice<0)gate=i
+ if(pending)gate=i
  else if($('guided').checked){
   const at=list.findIndex((q,j)=>q.quiz&&j>=i+(question?1:0))
   if(at!==-1)gate=at
@@ -2941,7 +3051,7 @@ function transcriptView(){
  for(let j=0;j<rows.length;j++){
   // An edit can explain a pin or shape before a later question asks about it.
   // While that question is open, don't leave the old explanation beside the quiz.
-  const q=list[j],locked=j>gate||edited&&question&&choice<0&&j<i
+  const q=list[j],locked=j>gate||edited&&pending&&j<i
   const copy=locked?q.title[L]+T('　·　跳转并查看推导',' · Jump to reveal'):transcriptText(q,j)
   if(rows[j].childNodes[1].data!==copy)rows[j].childNodes[1].data=copy
   rows[j].classList.toggle('locked',locked)
@@ -2955,7 +3065,7 @@ function drawQuestion(){
  $('reviewOpen').disabled=!!data&&choice<0
  $('reviewOpen').title=$('reviewOpen').disabled?T('先做预测或跳过本步','Predict or skip this step first'):T('暂停，用当前输入核对每一项','Pause to check each item against the current input')
  transcriptView()
- $('predict').hidden=!data||question
+ predictionButton()
  $('question').hidden=!question||!data
  if(!question||!data){$('answers').replaceChildren();$('ask').textContent=$('explain').textContent='';return}
  $('ask').textContent=data.ask[L]
@@ -2995,7 +3105,27 @@ function leaveQuestion(){
  showBoard()
 }
 $('continue').onclick=leaveQuestion
-$('predict').onclick=()=>ask(true)
+// Keep the new question reachable from the edited board, including
+// fullscreen where the chapter list is outside the visible area.
+function practiceTarget(){
+ if(!edited||question||list[i].quiz)return -1
+ const k=list.findIndex(q=>q.quiz?.live)
+ if(k<0)return -1
+ const proof=k+(list[k+1]?.id==='feedback'?2:1)
+ return i===proof||list[i].id==='feedback'?k:-1
+}
+function predictionButton(){
+ const target=practiceTarget()
+ const btn=$('predict')
+ btn.hidden=question||(!list[i].quiz&&target<0)
+ btn.textContent=target<0?T('先猜猜','Predict'):T('用这组数据出题','Try this case')
+ btn.title=target<0?'':list[target].title[L]
+}
+$('predict').onclick=()=>{
+ const at=practiceTarget()
+ if(at>=0)openPrediction(at)
+ else ask(true)
+}
 $('fullSections').onchange=$('sections').onchange=e=>{
  go(Number(e.target.value),0,playing)
  if(document.fullscreenElement)showBoard()
@@ -3005,7 +3135,7 @@ function controls(){
  $('play').textContent=question?T('▶ 继续','▶ Continue'):playing?T('Ⅱ 暂停','Ⅱ Pause'):i===list.length-1&&t>=1?T('↻ 重播','↻ Replay'):T('▶ 播放','▶ Play')
  // Keep the pre-drag header's line breaks until the pointer is released.
  if(!drag)$('mode').textContent=question?T('暂停预测','Prediction'):notice||(edited?T('你的案例','Your edit'):T('教材演示','Walkthrough'))
- $('predict').hidden=!list[i].quiz||question
+ predictionButton()
  $('prev').disabled=i===0;$('next').disabled=i===list.length-1
  $('undo').disabled=!undo.length
  $('mute').textContent=muted?T('静音','Muted'):T('语音','Voice')
@@ -3347,7 +3477,14 @@ function commit(next,before){
  next=origin.shapes?{...next,priorShapes:origin.shapes}:{...next,priorLayout:origin.layout}
  undo.push(before);if(undo.length>40)undo.shift()
  resumeAt=before.step==='feedback'?before.resumeAt:before.step
- s=next;edited=true;attempts={};listView();go(list.findIndex(q=>q.id==='feedback'),0,before.run)
+ const stay=list[i]?.quiz?.live&&before.step===list[i].id
+ s=next;edited=true;attempts={};listView()
+ // Changing a pin or a shape *inside* the exercise starts a fresh attempt.
+ // Narrate the new problem while playing. A paused edit remains silent.
+ if(stay){
+  const nextQuestion=list.findIndex(q=>q.id===before.step)
+  go(nextQuestion,before.run?0:1,before.run,before.run?null:-1)
+ }else go(list.findIndex(q=>q.id==='feedback'),0,before.run)
 }
 function restore(o,resume=false){
  cancel();s=o.s;edited=o.edited;resumeAt=o.resumeAt||'';picked=o.picked||'';attempts=o.attempts||{};listView()

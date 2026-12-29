@@ -393,7 +393,7 @@ function beforeTally(s) {
   if(!edit||edit.movedCount>1||edit.before===edit.after||!columns.includes(edit.before))return null
   return solve(setPin(s,edit.key,edit.before))
 }
-const checksPassed=r=>r.checks.filter(([actual,target])=>actual===target).length
+const checksPassed=(r,end=r.checks.length)=>r.checks.slice(0,end).filter(([actual,target])=>actual===target).length
 function swapFacts(s,r,sErrors) {
   const firstOff=columnCounts(r).find(col=>col.actual!==col.target)
   const n=r.compare.mismatch_count, passed=checksPassed(r)
@@ -623,6 +623,26 @@ export function cues(s) {
     add('swapProof','错脚数与通过项数','Pin errors and passed checks',words(0),words(1))
     list.at(-1).beats=swapBeats
   }else{
+    // The edited route can contain bad gates and drains even when the
+    // preceding source-only question was answered with zero differences.
+    add('scorePredict','六脚合查，能过几项？','Checks across all six pins',
+      '再查全部六个引脚。前八项不受换线影响。最后两项分别要求零差异和比较为真。十项能过几项？',
+      'Check all six pins. Rewiring leaves the first eight checks unchanged. The last two require zero errors and a true comparison. How many of the ten pass?',1800)
+    const first=r.pins.find(pin=>!pin.ok)
+    const trace=first?first.id+'  '+first.mapped+' ≠ '+first.expected:''
+    const structural=checksPassed(r,8)
+    const choices=[0,1,2].map(extra=>[structural+extra+' 项',structural+extra+' checks'])
+    list.at(-1).quiz={live:true,
+      ask:['只按当前接线，十项检查中有几项通过？','For the current wiring, how many of the ten checks pass?'],
+      choices,correct:passed-structural,
+      note:first?[
+        trace+'。六脚共错 '+n+' 处。差异非零，比较为假，第九和第十项一起失败。通过 '+passed+' 项。',
+        trace+'. '+n+(n===1?' pin differs':' pins differ')+'. The count is nonzero and the comparison is false. Checks 9 and 10 both fail. '+passed+' checks pass.'
+      ]:[
+        '六个引脚逐一相符。差异为零，比较为真，第九和第十项一起通过。通过 '+passed+' 项。',
+        'All six pins match. The count is zero and the comparison is true. Checks 9 and 10 both pass. '+passed+' checks pass.'
+      ]
+    }
     const facts=swapFacts(s,r,sErrors)
     add('swapProof','错脚数与通过项数','Pin errors and passed checks',facts.map(f=>f.zh).join(''),facts.map(f=>f.en).join(''))
     list.at(-1).facts=facts
@@ -756,6 +776,7 @@ function focusInfo(frame,r,id,t,edited,position,fact) {
       return focus.key==='counts'?{allNets:true}:focus.key==='score'&&edited?{key:p.id}:{pair:'S'}
     }
     case 'swap': case 'sources': return {pair:'S'}
+    case 'scorePredict': return {key:rowKeys[indexed(t,6)]}
     case 'restorePair': {
       if(!edited) {
         const {id:step,phase:travel}=position
@@ -778,7 +799,7 @@ function board(frame,r,id,t,L,edited,position,fact) {
   const checked=badGateFrames.has(id)||['golden','feedback','swapProof','scope','faultGolden','restorePair'].includes(id)||
     (['trace','repair'].includes(id) && t>.55)
   const compareIndex=id==='scan'?indexed(t,r.pins.length):-1
-  const predicting=id==='faultReport'||(edited&&['ready','fault','swap'].includes(id))
+  const predicting=id==='faultReport'||(edited&&['ready','fault','swap','scorePredict'].includes(id))
   const hideNames=predicting&&id==='fault'
   const displayed=p=>!predicting&&(checked || frame.revision>0 || r.pins.indexOf(p)<=compareIndex)
   const current = r.pins.find(p=>p.id===focus.key)
@@ -1188,27 +1209,83 @@ function branchPanel(frame,r,t,L){
   const label=p.ok?tr('加入匹配集合','Add the layout net'):tr('写入一条差异','Record one mismatch')
   return out+show(banner(390,label,color),t,.51,.78)
 }
-function sourcePanel(r,id,t,L){
+function sourcePanel(r,t,L){
   const tr=(zh,en)=>L?en:zh
   const pins=r.pins.filter(pin=>pin.pin==='S')
-  const predict=id==='swap'
   let out=text(572,94,tr('引脚','Pin'),C.muted,18)
   out+=text(739,94,tr('实际','Actual'),C.muted,18,'middle')
   out+=text(872,94,tr('应接','Target'),C.muted,18,'middle')
   pins.forEach((p,i)=>{
     const y=162+98*i
-    const ink=predict?C.active:passColor(p.ok)
+    const ink=passColor(p.ok)
     out+=box(561,y-44,365,82,C.dark,10,C.grid)
     out+=text(578,y+7,p.id,C.fg,22)
     out+=text(739,y+7,p.mapped,ink,22,'middle')
     const rate=.12+i*.26
-    out+=show(text(806,y+8,predict?'?':p.ok?'=':'≠',ink,25,'middle')+
-      text(872,y+7,predict?'···':p.expected,C.fg,22,'middle'),t,rate,rate+.16)
+    out+=show(text(806,y+8,p.ok?'=':'≠',ink,25,'middle')+
+      text(872,y+7,p.expected,C.fg,22,'middle'),t,rate,rate+.16)
   })
   const n=pins.filter(pin=>!pin.ok).length
-  if(predict)return out+show(banner(388,tr('源极差异有几处？','How many source errors?'),C.active),t,.46,.63)
   const body=tr(`源极差异 ${n}     总差异 ${r.compare.mismatch_count}`,`Sources ${n}     All pins ${r.compare.mismatch_count}`)
   return out+show(banner(388,body,passColor(r.ok)),t,.7,.86)
+}
+
+// Aggregate counts deliberately use *all* pins. In the edited case even a
+// gate or drain can move onto a supply. Keep the references neutral until
+// the learner has compared the two source identities.
+function sourceQuestion(r,t,L,edited) {
+  const tr=(zh,en)=>L?en:zh
+  const counts=columnCounts(r).filter(col=>['vss','vdd'].includes(col.name))
+  let out=text(575,90,tr('源极','Source'),C.muted,19)
+    +text(720,90,tr('实接','Actual'),C.muted,19,'middle')
+    +text(874,90,tr('应接','Target'),C.muted,19,'middle')
+  for(const [k,p] of r.pins.filter(pin=>pin.pin==='S').entries()){
+    const y=131+56*k
+    out+=box(562,y-26,364,48,C.dark,8,C.grid)
+    out+=text(575,y+6,p.id,C.fg,22)
+    out+='<g data-actual="'+p.id+'">'+text(720,y+6,p.mapped,C.active,23,'middle')+'</g>'
+    out+=text(798,y+6,'?',C.muted,22,'middle')
+    out+='<g data-target="'+p.id+'">'+text(874,y+6,p.expected,C.fg,23,'middle')+'</g>'
+  }
+  // The two dots commit together. Until then the count table still
+  // describes the committed wiring, never an interpolated connection.
+  out+=line(563,228,925,228)
+  let sums=text(575,259,tr('全图脚数','All pins'),C.muted,18)
+    +text(720,259,tr('实接','Actual'),C.muted,18,'middle')
+    +text(874,259,tr('应接','Target'),C.muted,18,'middle')
+  counts.forEach(({name,actual,target},i)=>{
+    const y=296+i*38
+    sums+='<g data-count="'+name+'">'+text(575,y,name,C.fg,20)
+      +text(720,y,actual,C.active,21,'middle')+text(874,y,target,C.fg,21,'middle')+'</g>'
+  })
+  out+=show(sums,t,edited?.13:.40,edited?.35:.52)
+  return out+show(banner(388,tr('只看源极，几处不同？','How many sources differ?'),C.active),t,.58,.72)
+}
+
+function scoreQuestion(r,t,L){
+  const tr=(zh,en)=>L?en:zh
+  let out=text(575,86,tr('引脚','Pin'),C.muted,18)
+    +text(722,86,tr('实接映射','Mapped'),C.muted,18,'middle')
+    +text(870,86,tr('应接','Target'),C.muted,18,'middle')
+  // Follow the same order as the draggable rows on the left. A highlight
+  // walks every row, irrespective of whether its connection is correct.
+  rowKeys.forEach((id,i)=>{
+    const p=r.pins.find(pin=>pin.id===id),y=118+33*i+(i>=3?6:0)
+    const active=i===indexed(t,6)
+    out+=box(562,y-23,364,31,active?'#314e59':C.dark,6)
+    out+=text(575,y,p.id,C.fg,20)
+    out+='<g data-actual="'+id+'">'+text(722,y,p.mapped,C.active,20,'middle')+'</g>'
+    out+=text(798,y,'?',C.muted,19,'middle')
+    out+='<g data-target="'+id+'">'+text(870,y,p.expected,C.fg,20,'middle')+'</g>'
+  })
+  out+=line(563,309,925,309)
+  const structural=checksPassed(r,8)
+  const rule=(index,y,msg)=>box(562,y-21,52,27,C.grid,6)
+    +text(588,y,index,C.fg,18,'middle')+text(627,y,msg,C.fg,19)
+  out+=rule('1–8',337,tr('结构检查', 'Structure')+'   '+structural+' / 8')
+  out+=rule('9',368,tr('差异数为零？','Zero mismatches?'))
+  out+=rule('10',399,tr('比较结果为真？','Comparison true?'))
+  return out
 }
 
 // Animation uses the current phrase, even after switching tracks. On the
@@ -1665,7 +1742,9 @@ function panel(frame,r,id,t,L,edited,source,fact,position) {
   if(id==='typeGuard'||id==='ready')return guardPanel(frame,r,id,t,L)
   if(id==='pinset'||id==='missing')return pinsetPanel(frame,r,id,t,L)
   if(id==='decision')return branchPanel(frame,r,t,L)
-  if(id==='sources'||id==='swap')return sourcePanel(r,id,t,L)
+  if(id==='sources')return sourcePanel(r,t,L)
+  if(id==='swap')return sourceQuestion(r,t,L,edited)
+  if(id==='scorePredict')return scoreQuestion(r,t,L)
   if(id==='swapProof')return tallyPanel(source,r,L,edited,fact,position)
   if(id==='restorePair')return edited&&r.ok?transferPanel(r,L,fact):repairPanel(repairPlan(source,r),L,edited,fact,position)
   if(id==='golden')return countPanel(r,t,L)
