@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接住移动的 B</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(10px,3vw,24px);max-width:700px;background:#f3f5f4;color:#103344;
+ font:17px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:clamp(21px,4vw,29px);margin:0}
+p{margin:9px 0 13px}
+button{cursor:pointer;font:inherit;color:inherit;padding:8px 12px;border-radius:9px;border:1px solid #aababc;background:white;min-height:42px}
+button:disabled{opacity:.52;cursor:default}
+button:enabled:hover{border-color:currentColor}
+:focus-visible{outline:3px solid #2071da;outline-offset:2px}
+article{background:white;border:1px solid #c5d1d2;border-radius:16px;overflow:hidden}
+section{background:#102d40;color:#eff8f7;padding:12px}
+svg{display:block;width:100%;font-size:24px;fill:#eff8f7;text-anchor:middle}
+#node{touch-action:none;cursor:grab;outline:none}
+#node:focus-visible .handle{stroke:white;stroke-width:5}
+#node:active{cursor:grabbing}
+#status{color:#94eddb}
+#pos{color:#ffdb89;font-weight:700}
+#time{width:100%;margin:0;accent-color:#9ee6dc;cursor:pointer;height:28px}
+.strip{display:grid;grid-template-columns:repeat(3,1fr);font-size:14px;text-align:center;color:#d1dee1}
+.strip strong{color:#ffdb89}
+.tools{padding:12px;display:grid;grid-template-columns:1.1fr 1fr .9fr;gap:8px}
+#play{background:#076563;color:white;border-color:transparent}
+table{width:100%;text-align:center;border-collapse:collapse}
+td,th{padding:7px 0;border-top:1px solid #e1e8e9;width:19%}
+th:first-child{width:24%}
+thead{font-size:15px;color:#50717c}
+#current{background:#e0f5ef;color:#085956;font-weight:700}
+#hint{padding:0 12px;min-height:3em}
+small{display:block;margin-top:10px;color:#395a66}
+details{margin-top:14px;padding:12px;background:white;border:1px solid #c5d1d2;border-radius:12px}
+summary{cursor:pointer;font-weight:650;color:#076563}
+#targets{display:flex;gap:8px}
+#targets button{flex:1}
+#targets [aria-pressed="true"]{background:#102d40;color:white}
+#outcome{margin-top:10px}
+#outcome th,#outcome td{width:33%;overflow-wrap:anywhere}
+#outcome tr.mismatch{background:#fff2ce;color:#693a00;font-weight:700}
+#retry{margin-top:9px;width:100%}
+@media(max-width:460px){body{font-size:15px}section{padding:10px 6px}.tools{gap:6px;padding:10px 7px}button{padding:6px 4px;font-size:14px}svg{font-size:28px}.strip{font-size:13px}}
+</style>
+<header><h1 id="title"></h1><button id="lang">English</button></header>
+<p id="intro"></p>
+<article>
+<section>
+<div class="bar"><span id="status"></span><span id="pos"></span></div>
+<svg id="board" viewBox="0 0 600 210" role="group" aria-label="A—B—C">
+  <pattern id="grid" width="48" height="140" x="12" y="67" patternUnits="userSpaceOnUse"><path d="M0 0V86" stroke="#50717c" stroke-width="2"/></pattern>
+  <rect x="48" y="67" width="504" height="86" fill="url(#grid)"/>
+  <g id="ticks" fill="#c2d5db"></g>
+  <path d="M60 108H540" stroke="#85ceff" stroke-width="9"/>
+  <path id="left" stroke="#7be0be" stroke-width="9"/>
+  <rect x="42" y="90" width="36" height="36" rx="6" fill="#7be0be"/>
+  <rect x="522" y="90" width="36" height="36" rx="6" fill="#85ceff"/>
+  <text x="60" y="52">A</text><text x="540" y="52">C</text>
+  <g id="node" tabindex="0" role="slider" aria-label="B" aria-valuemin="2" aria-valuemax="10">
+    <path d="M0 57V149" stroke="#ffdb89" stroke-width="2" stroke-dasharray="5 4"/>
+    <circle r="45" cy="108" fill="transparent"/>
+    <circle class="handle" r="29" cy="108" fill="#ffdb89"/>
+    <text y="117" fill="#102d40" font-weight="750">B</text>
+  </g>
+</svg>
+<div class="bar"><span id="phase"></span><span id="seconds"></span></div>
+<input type="range" min="0" max="6000" step="1" id="time">
+<div class="strip"><span id="hold"></span><strong id="move"></strong><span id="end"></span></div>
+</section>
+<div class="tools"><button id="play"></button><button id="mark">↶ 2.60 s</button><button id="undo"></button></div>
+<table><thead><tr><th id="state"></th><th>x</th><th>AB</th><th>BC</th><th id="total"></th></tr></thead>
+<tbody><tr id="prior"></tr><tr id="current"></tr></tbody></table>
+<p role="status" id="hint"></p>
+</article>
+<small id="keys"></small>
+<details id="boundary">
+ <summary id="compare"></summary>
+ <p id="challenge"></p>
+ <div id="targets" role="group" aria-labelledby="challenge"></div>
+ <p id="reason" role="status"></p>
+ <table id="outcome" hidden>
+  <thead><tr><th id="aim"></th><th id="normal"></th><th id="late"></th></tr></thead>
+  <tbody id="cases"></tbody>
+ </table>
+ <button id="retry" hidden></button>
+</details>
+<script type="module">
+const $ = key=>document.getElementById(key), node=$('node'), time=$('time')
+const clip=x=>Math.max(2,Math.min(10,x)), pixel=x=>12+48*x
+const demo=t=>({t,x:clip(2+(t-2000)*.004),prior:null})
+const lengths=x=>[x,x-1,11-x,(x-1)+(11-x)]
+let screen=demo(2600), contact=null, animation=0, en=false, last=''
+const history=[], T=(zh,english)=>en?english:zh
+// Separate thought experiment. Keep the student's current board and undo stack.
+const points=[600,640,660], drift=20
+const unit=x=>(x/100).toFixed(2), snapped=x=>Math.floor((x+50)/100)
+let prediction=null
+for(const x of points){
+  const b=document.createElement('button')
+  b.textContent=unit(x)
+  b.onclick=()=>{prediction=x;compare()}
+  $('targets').append(b)
+}
+$('retry').onclick=()=>{
+  prediction=null
+  compare()
+  $('targets').firstElementChild.focus()
+}
+function compare(){
+  $('compare').textContent=T('试一试 · 落在同一列就算跟手吗？','Try it · Does a correct drop prove a smooth drag?')
+  $('challenge').textContent=T('B 每秒右移 4 格。假如接手时多算了 0.05 秒，B 会偏右 0.20 格。分界在 6.50。原本想放到哪一点时，松手会落错列？',
+    'B moves right at 4 columns per second. An extra 0.05 s shifts B by 0.20. The boundary is 6.50. Which intended position would now snap to the wrong column?')
+  Array.from($('targets').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(prediction===points[i])))
+  $('retry').hidden=$('outcome').hidden=prediction===null
+  $('cases').replaceChildren()
+  if(prediction===null){$('reason').textContent='';return}
+  $('retry').textContent=T('重答，保留布局','Retry and keep my layout')
+  $('aim').textContent=T('目标位置','Target')
+  $('normal').textContent=T('正确落列','Expected')
+  $('late').textContent=T('偏移后落列','Shifted')
+  for(const x of points){
+    const a=snapped(x), b=snapped(x+drift)
+    const r=$('cases').insertRow()
+    if(a!==b)r.className='mismatch'
+    for(const v of [unit(x),a,unit(x+drift)+' → '+b])r.insertCell().textContent=v
+  }
+  const correct=snapped(prediction)!==snapped(prediction+drift)
+  $('reason').textContent=(correct?T('对。','Correct. '):T('看看哪一行跨过分界。','Find the crossing. '))+
+    T('三次预览都偏右，只有 6.40 变成 6.60，落点从第 6 列变成第 7 列。','All three previews drift right. Only 6.40 moves across the boundary to 6.60, changing the drop from column 6 to 7.')
+}
+for(let i=1;i<=11;i++)$('ticks').innerHTML+='<text x="'+pixel(i)+'" y="188">'+i+'</text>'
+for(const id of ['prior','current'])$(id).innerHTML='<th scope="row"></th>'+'<td></td>'.repeat(4)
+function row(id,label,values){
+  [label,...values].forEach((v,j)=>$(id).children[j].textContent=v)
+}
+function draw(){
+  const {x,t,prior}=screen
+  const moving=contact?.moved, past=moving?Math.round(contact.origin.x):prior, now=Math.round(x)
+  node.setAttribute('transform','translate('+pixel(x)+' 0)')
+  node.setAttribute('aria-valuenow',now)
+  $('left').setAttribute('d','M60 108H'+pixel(x))
+  // At 4.499 the grid still reads 4. Avoid printing 4.50 before the crossing.
+  const raw=x.toFixed(2)
+  $('pos').textContent='B   ·   x '+(Math.round(+raw)===now?'= '+raw:'< '+raw)
+  time.value=t
+  $('seconds').textContent=(t/1000).toFixed(2)+' s'
+  time.setAttribute('aria-valuetext',$('seconds').textContent)
+  const key=[en,now,past,moving,!!contact,!!animation,history.length].join('/')
+  if(key===last)return
+  last=key
+  $('status').textContent=moving?T('拖动预览','Dragging'):prior!==null?T('你的布局','Your layout'):T('示范','Demo')
+  $('phase').textContent=prior!==null||contact?T('接手时刻','Takeover time'):T('示范时间','Demo time')
+  row('prior',T('改前','Before'),past===null?['—','—','—','—']:lengths(past))
+  row('current',moving?T('松手后','Release'):T('当前','Now'),lengths(now))
+  const right=now<=8
+  $('hint').textContent=past===null?T('按最近一格计算。B 向'+(right?'右':'左')+'移两格，哪段变长？','Use the nearest column. Move B two columns '+(right?'right':'left')+'. Which segment grows?'):
+    now===past?T('仍在原列。松手不会新增修改。','Same column. Releasing here will not add an edit.'):
+    T('AB '+(now>past?'增长':'缩短')+Math.abs(now-past)+' 格，BC '+(now>past?'缩短':'增长')+'同样多。总长仍为 10。',
+      'AB '+(now>past?'grows':'shrinks')+' by '+Math.abs(now-past)+'. BC '+(now>past?'shrinks':'grows')+' by the same amount. Total length stays at 10.')
+  $('play').textContent=animation?T('暂停','Pause'):T('从头播放','Replay')
+  $('undo').disabled=!history.length||!!contact
+  for(const id of ['time','play','mark','lang'])$(id).disabled=!!contact
+}
+function labels(){
+  document.documentElement.lang=en?'en':'zh-CN'
+  document.title=$('title').textContent=T('接住移动的 B','Catch the moving B')
+  $('lang').textContent=T('English','中文')
+  $('intro').textContent=T('播放时直接拖动 B。松手后再拖一次，看哪一列成了新的起点。','Drag B during playback. Release, then drag again. Which column becomes the new starting point?')
+  $('hold').textContent=T('停 2 秒','Hold 2 s')
+  $('move').textContent=T('移动 2 秒','Move 2 s')
+  $('end').textContent=T('停 2 秒','Hold 2 s')
+  $('state').textContent=T('落格','Column')
+  $('total').textContent=T('总长','Total')
+  $('undo').textContent=T('撤销','Undo')
+  $('keys').textContent=T('选中 B 后用方向键移动。时间条或重播可恢复示范并清空修改。','Focus B and use the arrow keys. Seeking or replaying restores the demo and clears edits.')
+  $('mark').title=T('恢复示范到移动中点附近','Restore a moving frame of the demo')
+  time.setAttribute('aria-label',T('示范时间，毫秒','Demo time in milliseconds'))
+  compare()
+  draw()
+}
+function stop(){cancelAnimationFrame(animation);animation=0}
+function seek(t){stop();history.length=0;screen=demo(t);draw()}
+time.oninput=()=>seek(+time.value)
+$('mark').onclick=()=>seek(2600)
+$('lang').onclick=()=>{en=!en;labels()}
+$('undo').onclick=()=>{if(history.length){stop();screen=history.pop();draw()}}
+$('play').onclick=()=>{
+  if(animation){stop();draw();return}
+  const zero=performance.now()
+  function step(){
+    const t=Math.min(6000,performance.now()-zero)
+    animation=t<6000?requestAnimationFrame(step):0
+    screen=demo(t);draw()
+  }
+  history.length=0;step()
+}
+function commit(origin,x){
+  const prior=Math.round(origin.x), next=Math.round(clip(x))
+  if(prior===next)screen=origin
+  else {history.push(origin);screen={t:origin.t,x:next,prior}}
+  draw()
+}
+const col=e=>(new DOMPoint(e.clientX,e.clientY).matrixTransform($('board').getScreenCTM().inverse()).x-12)/48
+// A touch on the nested SVG label can otherwise be handed off to page scroll.
+node.addEventListener('touchstart',event=>{
+  if(event.cancelable&&event.touches.length===1)event.preventDefault()
+},{passive:false})
+node.onpointerdown=e=>{
+  if(contact||!e.isPrimary||e.button!==0)return
+  e.preventDefault();stop()
+  // The rendered pose and the current clock reading can differ by a frame.
+  contact={id:e.pointerId,origin:screen,press:col(e),moved:false}
+  node.setPointerCapture(e.pointerId);node.focus({preventScroll:true});draw()
+}
+const shifted=e=>clip(contact.origin.x+col(e)-contact.press)
+node.onpointermove=e=>{
+  if(contact?.id!==e.pointerId)return
+  if(!contact.moved&&Math.abs(col(e)-contact.press)<.08)return
+  contact.moved=true;screen={...contact.origin,x:shifted(e)};draw()
+}
+node.onpointerup=node.onpointercancel=node.onlostpointercapture=e=>{
+  if(contact?.id!==e.pointerId)return
+  const {origin,moved}=contact
+  const release=e.type==='pointerup'&&(moved||Math.abs(col(e)-contact.press)>=.08)
+  const x=release?shifted(e):null
+  contact=null
+  if(x!==null)commit(origin,x)
+  else {screen=origin;draw()}
+}
+node.onkeydown=e=>{
+  const x=Math.round(screen.x)
+  const target={ArrowLeft:x-1,ArrowDown:x-1,ArrowRight:x+1,ArrowUp:x+1,Home:2,End:10}[e.key]
+  if(contact||target===undefined)return
+  e.preventDefault();stop();commit(screen,target)
+}
+document.onvisibilitychange=()=>{
+  if(document.hidden){stop();if(contact)screen=contact.origin;contact=null;draw()}
+}
+labels()
+</script>
+</html>

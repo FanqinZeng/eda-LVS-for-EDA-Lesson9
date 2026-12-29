@@ -1,0 +1,4 @@
+interface:
+  display_name: "EDA 交互实验与动态续讲"
+  short_description: "让学生接手动画、试做并带回自己的结果，按当前输入重算画面与旁白"
+  default_prompt: "请使用 $eda-interactive-lab，让我能在播放中直接修改图形，选择放弃或带回实验结果，让后续动画、字幕和语音都跟着当前输入变化。"

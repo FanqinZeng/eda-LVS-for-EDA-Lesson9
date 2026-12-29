@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>这一位会进位吗？</title>
+<style>
+:root{color-scheme:light;font:16px/1.55 system-ui,sans-serif;color:#1b3545;background:#f3f6f5;--ink:#123747;--teal:#016556}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:680px;margin:auto;padding:24px clamp(14px,4vw,26px) 60px}
+header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;color:var(--teal);font-weight:700}
+button,summary{cursor:pointer;font:inherit}
+button{min-height:44px;padding:8px 14px;border:1px solid #adc6c7;font-weight:600;border-radius:9px;color:var(--ink);background:white}
+button:hover{border-color:var(--teal)}
+:focus-visible{outline:3px solid #d28911;outline-offset:3px}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.2;margin:18px 0 8px}
+p{margin:5px 0}
+#rule,#mode{color:#47626c}
+#bits{background:var(--ink);padding:14px 10px;color:white;border-radius:15px;margin:16px 0}
+#bits .row{justify-content:center;gap:clamp(4px,1.5vw,12px)}
+#bits button{display:grid;place-content:center;width:21%;padding:7px 0;border-color:#75969f;background:#1d4859;color:white}
+#bits button[aria-pressed=true]{background:#bbf2da;color:#113c3c}
+#bits b{font:700 24px/1.3 ui-monospace,monospace}
+#bits p{font-size:14px;text-align:center;color:#d6ecea;margin-top:12px}
+#mode{font-size:14px;font-weight:700}
+#ask{font-size:20px;margin-bottom:10px}
+#choices button{flex:1}
+#choices button[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:white}
+#feedback{font-weight:650;color:var(--teal)}
+aside{margin:16px 0 10px;border-inline-start:4px solid var(--teal);border-radius:0 9px 9px 0;background:white;padding:10px 14px}
+#translation{color:#4a6170;font-size:15px}
+label{display:inline-flex;min-height:42px;align-items:center;gap:5px}
+input{width:18px;height:18px;accent-color:var(--teal)}
+summary{padding:10px 0;font-weight:650}
+details{border-block:1px solid #bacfce;margin:3px 0 16px}
+details p{margin-bottom:12px}
+nav button{font-size:15px}
+#retry{background:var(--teal);color:white;border-color:var(--teal)}
+#example:disabled{opacity:.65;cursor:default}
+@media(max-width:425px){main{padding-top:15px}button{padding-inline:10px}#choices button{font-size:15px}}
+</style>
+</head>
+<body>
+<main>
+<header><span id="topic"></span><button id="lang"></button></header>
+<h1 id="heading"></h1>
+<p id="rule"></p>
+<section id="bits">
+<div class="row"><button id="a"></button>+<button id="b"></button>+<button id="cin"></button></div>
+<p id="tip"></p>
+</section>
+<section>
+<div id="mode"></div>
+<p id="ask"></p>
+<div class="row" id="choices"><button id="no"></button><button id="yes"></button></div>
+<p id="feedback" role="status"></p>
+</section>
+<aside>
+<p id="caption"></p>
+<p id="translation"></p>
+</aside>
+<label><input id="cc" checked type="checkbox"><span id="ccLabel"></span></label>
+<details id="notes" open><summary id="summary"></summary><p id="script"></p></details>
+<nav>
+<button id="example"></button>
+<button id="retry"></button>
+</nav>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const bits=[1,0,1], ids=['a','b','cin']
+let en=0, mode='question', choice=null, revision=0
+const pair=(zh,english)=>[zh,english]
+function render(){
+ const T=(zh,english)=>pair(zh,english)[en]
+ const set=(id,str)=>el(id).textContent=str
+ const n=bits.reduce((x,y)=>x+y),carry=Math.floor(n/2), sum=n%2
+ const predicted=mode==='question', practice=mode==='worked'
+ const step='carry-'+revision
+ document.documentElement.lang=T('zh-CN','en')
+ document.title=T('这一位会进位吗？','Does this bit carry?')
+ document.querySelector('main').dataset.step=step
+ set('topic',T('数字电路 · 一位全加器','Logic · full adder'))
+ el('lang').lang=el('translation').lang=T('en','zh-CN')
+ set('lang',T('English','中文'))
+ set('heading',document.title)
+ set('rule',T('把两个输入位和低位送来的进位相加。每凑成两个 1，就向高位进 1。','Add two input bits and the incoming carry. Each pair of ones sends a 1 to the next bit.'))
+ ids.forEach((id,i)=>{
+  const button=el(id), value=document.createElement('b')
+  value.textContent=bits[i]
+  button.replaceChildren(['A','B','Cin'][i]+' ',value)
+  button.setAttribute('aria-pressed',String(Boolean(bits[i])))
+ })
+ set('tip',T('点任意输入切换 0 和 1，重新预测。','Toggle any input to make a new prediction.'))
+ set('mode',predicted?T('先预测','Your prediction'):practice?T('例题讲解','Worked example'):T('核对结果','Check your choice'))
+ set('ask',T('送往高位的 Cout 是几？','Which bit goes to Cout?'))
+ for(const [i,id] of ['no','yes'].entries()){
+  set(id,'Cout = '+i)
+  el(id).setAttribute('aria-pressed',String(choice===i))
+ }
+ set('feedback',choice===null?'':choice===carry?T('判断正确。','Correct.'):T('再数一遍有几个 1。','Count the ones once more.'))
+ const prompt=pair('先数三个输入里有几个 1。','Count the ones among the three inputs.')
+ const result=pair('一共有 '+n+' 个 1，输出进位为 '+carry+'。','There are '+n+' ones. Carry out is '+carry+'.')
+ result[1]=n===1?'There is one 1. Carry out is 0.':result[1]
+ const line=predicted?prompt:result
+ set('caption',line[en])
+ el('translation').hidden=!el('cc').checked
+ set('translation',line[1-en])
+ set('ccLabel',T('双语字幕','Bilingual captions'))
+ set('summary',T('展开或收起讲稿','Show or hide transcript'))
+ set('script',predicted?T('写下 A + B + Cin。把能配成对的 1 圈起来。','Write A + B + Cin. Circle each pair of ones.'):
+   bits.join(' + ')+' = '+n+' = 2 × '+carry+' + '+sum+T('。高位收到 '+carry+'，本位留下 '+sum+'。','. The next bit receives '+carry+'. This bit keeps '+sum+'.'))
+ set('example',T('直接看推导','Show worked example'))
+ el('example').disabled=practice
+ set('retry',T('再猜一次','Try again'))
+}
+function reset(){choice=null;mode='question';render()}
+ids.forEach((id,i)=>el(id).onclick=()=>{bits[i]^=1;revision++;reset()})
+for(const [i,id] of ['no','yes'].entries())el(id).onclick=()=>{choice=i;mode='answered';render()}
+el('example').onclick=()=>{choice=null;mode='worked';render()}
+el('retry').onclick=reset
+el('lang').onclick=()=>{en=1-en;render()}
+el('cc').onchange=render
+render()
+</script>
+</body>
+</html>

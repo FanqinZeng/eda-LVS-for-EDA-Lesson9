@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>判定在下方，画板会动吗？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:clamp(10px,3vw,20px);max-width:620px;font:16px/1.42 system-ui,sans-serif;font-variant-numeric:tabular-nums;background:#f2f5f4;color:#0b3440}
+h1,p,h2{margin:0}h1{font-size:clamp(21px,4vw,27px);line-height:1.23}h2{font-size:16px}
+header,nav,.bar,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{margin:2px 0 9px}#intro{margin-bottom:12px}
+a{color:#076563;text-decoration-thickness:1px;text-underline-offset:3px}
+button{border:1px solid #9cb3ba;border-radius:9px;background:#fff;color:inherit;cursor:pointer;font:inherit;min-height:42px;padding:7px 12px}
+button:focus-visible,a:focus-visible,#pane:focus-visible{outline:3px solid #eca339;outline-offset:2px}
+button[aria-pressed=true]{background:#066862;border-color:#066862;color:white;font-weight:600}
+button:disabled{cursor:default}
+nav button{flex:1;align-self:stretch}
+#lang{flex:none}
+article{margin:10px 0 12px;background:white;border:1px solid #cad7d7;overflow:hidden;border-radius:14px}
+.bar{padding:4px 12px;background:#0a2433;color:#a5f2df;font-size:14px}
+.bar button{background:none;color:#fff;font:inherit;border:0;text-decoration:underline;text-underline-offset:3px;min-height:38px;padding:3px}
+#shell{position:relative;background:#103046}
+#pane{height:242px;overflow-y:auto;overscroll-behavior:contain;overflow-anchor:none;scrollbar-gutter:stable}
+#pane:focus-visible{outline-offset:-3px}
+#task{min-height:230px;color:#d4e6ed;padding:18px 16px 10px;display:grid;gap:12px;align-content:center}
+#task h2{color:#9af2d4}#setup{font-size:15px}
+#budget{padding:8px 12px;background:#1d4459;border-radius:8px;color:#ffda8a}
+#board{height:156px;display:block;width:100%;text-anchor:middle;fill:#d2e7ed;font-size:21px}
+#pin{touch-action:none;cursor:grab;outline:none}#pin:focus-visible circle{stroke:#fff;stroke-width:4}
+#grade{background:#1d4459;display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:80px;padding:8px 14px;border-left:4px solid #92eed9;color:white;font-size:15px}
+#grade b{color:#a7efdf;font-size:17px}
+#shell.hold #grade{visibility:hidden}
+#shell.hold.remove #grade{display:none}
+#guide{display:none;position:absolute;z-index:1;left:0;right:0;top:var(--start);border-top:2px dashed #ffb66c;pointer-events:none}
+#shell.hold #guide{display:block;mask:linear-gradient(90deg,transparent 16%,black 16%,black calc(var(--x) - 24px),transparent 0,transparent calc(var(--x) + 24px),black 0)}
+#shell.hold.remove #guide{mask:none}
+table{border-collapse:collapse;text-align:center;width:100%;font-size:15px}
+td,th{padding:8px 3px;border-bottom:1px solid #dce3e5}
+th{color:#456473;font-size:13px}
+.active{background:#e3f6f0;color:#095f59;font-weight:650}
+#result{padding:12px 15px;min-height:4em}
+footer{color:#375260;font-size:14px}footer button{flex:none}
+#next{display:inline-block;margin-top:12px;font-size:14px}
+@media(max-width:430px){body{font-size:15px}button{padding:7px;font-size:14px}td{font-size:14px}th{font-size:12px}.bar{font-size:13px;padding-inline:9px}#grade{font-size:14px}#grade b{font-size:15px}}
+</style>
+<header><h1 id="title"></h1><button id="lang">English</button></header>
+<p id="intro"></p>
+<nav><button id="remove"></button><button id="keep"></button></nav>
+<article>
+ <div class="bar"><span id="position"></span><button id="scroll"></button></div>
+ <div id="shell">
+  <div id="pane" tabindex="0" role="region" aria-labelledby="title">
+   <section id="task"><h2 id="tag"></h2><p id="setup"></p><p id="budget"></p></section>
+   <svg id="board" viewBox="0 0 420 144" role="group" aria-label="AB">
+    <path d="M30 65H390" stroke="#41728a" stroke-width="5"/>
+    <g id="ticks"></g>
+    <path id="wire" stroke="#80d9eb" stroke-width="8"/>
+    <g transform="translate(30 65)"><circle r="20" fill="#a4ecdf"/><text y="7" fill="#103046" font-weight="700">A</text></g>
+    <g id="pin" tabindex="0" role="slider" aria-label="B" aria-valuemin="2" aria-valuemax="7">
+     <circle r="30" fill="transparent"/><circle r="21" fill="#ffdd85"/><text y="7" fill="#103046" font-weight="700">B</text>
+    </g>
+    <text id="metric" x="210" y="25" font-size="19" fill="#e9f8f8"></text>
+   </svg>
+   <div id="grade"><b id="check"></b><span id="calc"></span></div>
+  </div>
+  <span id="guide" aria-hidden="true"></span>
+ </div>
+ <table>
+  <thead><tr><th id="layout"></th><th id="where"></th><th id="drop"></th><th id="shift"></th></tr></thead>
+  <tbody><tr id="a"><td></td><td></td><td></td><td></td></tr><tr id="b"><td></td><td></td><td></td><td></td></tr></tbody>
+ </table>
+ <p id="result" role="status"></p>
+</article>
+<footer><button id="reset"></button><span id="keys"></span></footer>
+<a id="next" href="viewport.html"></a>
+<script type="module">
+const $=id=>document.getElementById(id),pane=$('pane'),shell=$('shell'),board=$('board'),pin=$('pin')
+let en=false,mode=0,x=4,action=null
+const T=(zh,eg)=>en?eg:zh, pos=n=>30+(n-1)*60,modes=['remove','keep'],rows=[$('a'),$('b')],data=[null,null]
+const value=n=>Math.round(n*10)/10
+for(let i=1;i<=7;i++)$('ticks').innerHTML+='<path d="M'+pos(i)+' 49v38" stroke="#7192a4" stroke-width="2"/><text x="'+pos(i)+'" y="117">'+i+'</text>'
+function status(){
+ const atEnd=pane.scrollHeight-pane.clientHeight-pane.scrollTop<=1
+ $('position').textContent=(atEnd?T('已到底','At end'):T('滚动位置','Scroll'))+' · '+value(pane.scrollTop)+' px'
+ $('scroll').textContent=atEnd?T('回看题面 ↑','Review task ↑'):T('滚到底部 ↓','To bottom ↓')
+}
+function bottom(){pane.scrollTop=pane.scrollHeight;status()}
+function labels(){
+ document.documentElement.lang=en?'en':'zh-CN'
+ $('title').textContent=document.title=T('判定在下方，画板会动吗？','Can a result below move the board?')
+ $('intro').textContent=T('先滚到底部。把 B 从第 4 列横拖到第 6 列，先别松手。下方判定暂时消失，蓝线会离开原来的橙色虚线吗？再换一种方式试试。','Start at the bottom. Drag B from column 4 to 6 and hold. The result below disappears. Will the blue line leave the dashed orange guide? Try both layouts.')
+ $('lang').textContent=T('English','中文')
+ $('remove').textContent=T('收起判定栏','Collapse result')
+ $('keep').textContent=T('保留原高度','Keep height')
+ $('tag').textContent=T('一段水平连线','One horizontal wire')
+ $('setup').textContent=T('A 固定在第 1 列，B 可放在第 2 至 7 列。相邻列相距一格。线长不能超过四格。试着先手算第 4 列和第 6 列的结果。','A is fixed in column 1. B can occupy columns 2 to 7. Adjacent columns are one unit apart. The limit is four units. Predict the results in columns 4 and 6.')
+ $('budget').textContent=T('线长 = B 的列号 − 1','Length = column of B − 1')
+ $('layout').textContent=T('判定栏','Result')
+ $('where').textContent=T('落列','Column')
+ $('drop').textContent=T('滚动回退','Scroll lost')
+ $('shift').textContent=T('画板下移','Board drop')
+ $('keys').textContent=T('也可选中 B，按住左右键移动。切换布局时 B 回到第 4 列。','Or focus B and hold an arrow key. Switching layouts resets B to column 4.')
+ $('reset').textContent=T('重置','Reset')
+ $('next').textContent=T('← 比较画板上方的提示','← Try a hint above the board')
+ render()
+ bottom()
+}
+function render(){
+ const moving=action?.moved, col=Math.round(x)
+ pin.setAttribute('transform','translate('+pos(x)+' 65)')
+ pin.setAttribute('aria-valuenow',col)
+ $('wire').setAttribute('d','M30 65H'+pos(x))
+ $('metric').textContent=(moving?T('预计线长','If released'):T('线长','Length'))+'  '+(col-1)
+ shell.classList.toggle('remove',!mode)
+ shell.classList.toggle('hold',!!moving)
+ for(const k of ['lang','scroll','reset',...modes])$(k).disabled=!!action
+ if(!moving){
+   $('check').textContent=col<=5?T('符合要求','Within limit'):T('超过上限','Over the limit')
+   $('calc').textContent=col+' − 1 = '+(col-1)+(col<=5?' ≤ 4':' > 4')
+ }
+ if(moving){
+   const top=board.getBoundingClientRect().top
+   shell.style.setProperty('--x',(pin.getScreenCTM().e-shell.getBoundingClientRect().left)+'px')
+   action.lost=Math.max(action.lost,action.scroll-pane.scrollTop)
+   action.delta=Math.max(action.delta,top-action.y)
+ }
+ status()
+ const test=moving?{...action,col}:data[mode]
+ rows.forEach((r,k)=>{
+    const item=k===mode?test:data[k]
+    $(modes[k]).setAttribute('aria-pressed',String(k===mode))
+    r.classList.toggle('active',k===mode)
+    r.cells[0].textContent=k===0?T('收起','Collapse'):T('保留','Keep')
+    r.cells[1].textContent=item?item.col:'—'
+    for(const [n,key] of [[2,'lost'],[3,'delta']])r.cells[n].textContent=item?value(item[key])+' px':'—'
+ })
+ const [a,b]=data
+ $('result').textContent=moving?T('看滚动位置和蓝线。松手后核算新长度。','Watch the scroll offset and the blue line. Release to check the new length.'):
+ !a&&!b?T('先猜一猜，再试两种布局。','Predict the motion, then try both layouts.'):
+ !a||!b?T('换一种布局，重复相同的横拖。','Switch layouts and repeat the same drag.'):
+ a.col!==b.col?T('两次落列不同，试着落到同一列。','Try landing in the same column in both layouts.'):
+ T('两次线长都是 '+(a.col-1)+' 格。收起判定后，可滚动距离变短，画板下移 '+value(a.delta)+' 像素。保留高度时下移 '+value(b.delta)+' 像素。','Both wires measure '+(a.col-1)+'. Collapsing the result reduces the scroll range. The board drops '+value(a.delta)+' px, compared with '+value(b.delta)+' px when height is kept.')
+}
+function begin(id){
+ action={id,scroll:pane.scrollTop,y:board.getBoundingClientRect().top,start:x,lost:0,delta:0}
+ shell.style.setProperty('--start',(pin.getScreenCTM().f-shell.getBoundingClientRect().top-1)+'px')
+}
+function move(v){x=Math.min(7,Math.max(2,v));action.moved=true;render()}
+function end(commit){
+ if(!action)return
+ if(commit&&action.moved){
+    x=Math.round(x)
+    data[mode]={col:x,lost:action.lost,delta:action.delta}
+ }else x=action.start
+ const old=action.scroll
+ action=null;render();pane.scrollTop=old;status()
+}
+pin.addEventListener('touchstart',e=>{if(e.cancelable&&e.touches.length===1)e.preventDefault()},{passive:false})
+pin.onpointerdown=e=>{
+ if(action||e.button||!e.isPrimary)return
+ e.preventDefault();begin(e.pointerId);action.press=e.clientX;action.pitch=board.getScreenCTM().a*60
+ pin.setPointerCapture(e.pointerId);pin.focus({preventScroll:true})
+}
+pin.onpointermove=e=>{
+ if(action?.id!==e.pointerId)return
+ if(!action.moved&&Math.abs(e.clientX-action.press)<3)return
+ move(action.start+(e.clientX-action.press)/action.pitch)
+}
+pin.onpointerup=pin.onpointercancel=pin.onlostpointercapture=e=>{
+ if(e.pointerId!==action?.id)return
+ if(e.type==='pointerup')pin.onpointermove(e)
+ end(e.type==='pointerup')
+}
+pin.onkeydown=e=>{
+ if(e.key==='Escape'){end(false);return}
+ if(!['ArrowLeft','ArrowRight'].includes(e.key)||(action&&action.id!=='key'))return
+ e.preventDefault()
+ if(!action)begin('key')
+ move(x+(e.key==='ArrowRight'?1:-1))
+}
+pin.onkeyup=e=>{if(action?.id==='key'&&['ArrowLeft','ArrowRight'].includes(e.key))end(true)}
+pin.onblur=()=>end(false)
+document.onvisibilitychange=()=>{if(document.hidden)end(false)}
+pane.onscroll=status
+$('scroll').onclick=()=>{pane.scrollTop=pane.scrollHeight-pane.clientHeight-pane.scrollTop<=1?0:pane.scrollHeight;status()}
+modes.forEach((id,index)=>$(id).onclick=()=>{mode=index;x=4;render();bottom()})
+$('reset').onclick=()=>{mode=0;x=4;data.fill(null);render();bottom()}
+$('lang').onclick=()=>{en=!en;labels()}
+labels()
+</script>
+</html>

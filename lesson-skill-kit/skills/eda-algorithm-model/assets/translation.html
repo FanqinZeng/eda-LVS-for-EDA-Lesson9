@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>平移后，模块变窄了吗？</title>
+<style>
+:root{font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#102e35;background:#f4f6f2}
+*{box-sizing:border-box}
+body{margin:0}
+main{width:min(1100px,94%);margin:3.4vh auto 4rem}
+header,.controls,.source,.head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid #c8d6d0;padding-bottom:12px}
+header strong{font-size:.82rem;letter-spacing:.12em;color:#06655d}
+button,a{font:inherit;color:inherit;text-decoration:none;cursor:pointer}
+button{padding:7px 13px;border:1px solid #b4c8c3;border-radius:8px;background:white;line-height:1.45}
+button:hover,a:hover{border-color:#067363;color:#005a51}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #008773;outline-offset:3px}
+button[aria-pressed=true]{background:#104b49;color:white;border-color:#104b49}
+h1{line-height:1.2;letter-spacing:-.03em;font-size:clamp(1.65rem,4vw,2.6rem);margin:22px 0 9px}
+h2{font-size:1.08rem;line-height:1.4;margin:0 0 12px}
+p{margin:.5em 0}
+#lead{color:#385858;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;align-items:start}
+.box{border:1px solid #d4ded9;background:white;border-radius:16px;overflow:hidden;min-width:0}
+.scene{color:#e7f6ef;background:#102e38;padding:15px 18px 11px}
+.head strong{font-weight:650;font-size:.94rem}
+#xhead{font:600 1.15rem ui-monospace,monospace;color:#ffcf71;font-variant-numeric:tabular-nums}
+svg{display:block;width:100%;margin:6px auto;user-select:none;-webkit-user-select:none}
+svg text{text-anchor:middle;font:600 22px -apple-system,sans-serif;fill:#112b34}
+svg .tag{fill:#d2e8e4;text-anchor:start;font-size:18px}
+svg .ticks text{font:500 17px ui-monospace,monospace;fill:#bacfd1}
+#grip,#grip *{cursor:grab;touch-action:none}
+#snap{text-anchor:end}
+.trying #working,.trying #compare{visibility:hidden}
+#grip:active{cursor:grabbing}
+#grip:focus-visible rect{stroke:#fff;stroke-width:4}
+#boardNote{font-size:.87rem;color:#c4dfdf;margin:0}
+.pad{padding:18px 20px}
+label{font-size:.95rem;font-weight:600}
+input{width:100%;margin:2px 0;accent-color:#08756a;min-height:32px}
+.controls{justify-content:start;gap:7px}
+.controls button{font:600 .96rem/1.5 ui-monospace,monospace;flex:1}
+#key{font-size:.9rem;color:#45625f;margin:10px 0 0}
+#choices{display:grid;gap:8px}
+#choices button{text-align:left;padding:10px 13px}
+#reveal{font-size:.9rem;color:#075d54;border:none;padding:5px 0;margin-top:8px;text-decoration:underline;text-underline-offset:4px}
+#response{font-weight:650;color:#106457;margin-top:16px}
+#response[data-wrong=true]{color:#9b3f1e}
+#result{border-top:1px solid #d5e3db;margin-top:10px;padding-top:6px}
+.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:3px;font-size:.96rem;padding:4px 0}
+code{font:550 .93rem/1.5 ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}
+.row code{font-size:1rem}
+.pass{color:#076455}.fail{color:#aa3926}
+#reason{color:#345256}
+#compare{grid-column:1/-1}
+.twice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+article{padding:14px 16px;background:#fff3e3;border-radius:10px;min-width:0}
+article+article{background:#e4f5ed}
+article code{display:block;margin:9px 0 3px}
+article p{margin:4px 0 0}
+.source{margin-top:12px}
+a{color:#006357;border-bottom:1px solid #7eaa9e;padding:4px 0}
+small{color:#4d6561}
+[hidden]{display:none!important}
+@media(max-width:790px){.grid,.twice{grid-template-columns:1fr}.grid{gap:12px}.pad{padding:14px}.scene{padding:12px 10px}main{max-width:570px;margin-top:12px}#lead{margin-bottom:14px}h1{margin-top:16px}}
+@media(max-width:420px){.scene .head{font-size:.8rem}.head strong,#boardNote{font-size:.82rem}.controls button{padding:6px 8px}.pad{padding:12px}header strong{letter-spacing:.06em}svg .ticks text{font-size:21px}svg .tag{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong id="series"></strong><button id="lang">English</button></header>
+<h1 id="title"></h1><p id="lead"></p>
+<div class="grid">
+<section class="box">
+ <div class="scene">
+  <div class="head"><strong id="dragTitle"></strong><span id="xhead"></span></div>
+  <svg id="board" viewBox="0 0 480 238" role="group" aria-labelledby="dragTitle">
+   <defs>
+    <pattern id="sites" width="54" height="66" patternUnits="userSpaceOnUse" x="24" y="0"><path d="M0,0V66" fill="none" stroke="#60828d" stroke-width="2"/></pattern>
+   </defs>
+   <g fill="#1b3d49"><rect x="24" y="36" width="432" height="56"/><rect x="24" y="167" width="432" height="56"/></g>
+   <g fill="url(#sites)" stroke="#60828d"><rect x="24" y="36" width="432" height="56"/><rect x="24" y="167" width="432" height="56"/></g>
+   <text id="raw" class="tag" x="24" y="24"></text>
+   <text id="snap" class="tag" x="456" y="156"></text>
+   <g id="ticks" class="ticks"></g>
+   <g fill="#88e4cb"><rect x="294" y="38" width="162" height="52" rx="5"/><rect x="294" y="169" width="162" height="52" rx="5"/></g>
+   <text x="375" y="72">B</text><text x="375" y="203">B</text>
+   <path id="guide" fill="none" stroke="#ffca68" stroke-width="2.5" stroke-dasharray="4 6"/>
+   <g id="grip" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="2" aria-orientation="horizontal">
+    <rect x="0" y="38" width="162" height="52" rx="5" fill="#ffcd6c"/>
+    <path d="M24 58l-6 6 6 6M138 58l6 6-6 6" fill="none" stroke="#725219" stroke-width="3"/>
+    <text x="81" y="72">A</text>
+   </g>
+   <g id="land"><rect x="0" y="169" width="162" height="52" rx="5" fill="#ffcd6c"/><text x="81" y="203">A</text></g>
+  </svg>
+  <p id="boardNote"></p>
+ </div>
+ <div class="pad">
+  <label id="rangeLabel" for="position"></label>
+  <input type="range" id="position" min="0" max="200" value="110">
+  <div id="stops" class="controls"><button>1.10</button><button>1.49</button><button>1.50</button></div>
+  <p id="key"></p>
+ </div>
+</section>
+<section class="box pad">
+ <h2 id="ask"></h2>
+ <div id="choices"><button></button><button></button><button></button></div>
+ <button id="reveal"></button>
+ <div aria-live="polite" id="working">
+  <p id="response"></p>
+  <div id="result" hidden>
+   <div class="row"><span id="wTitle"></span><code id="widthTest"></code></div>
+   <div class="row"><span id="gTitle"></span><code id="gapTest"></code></div>
+   <p id="reason"></p>
+  </div>
+ </div>
+</section>
+<section class="box pad" id="compare" hidden>
+ <h2 id="why"></h2>
+ <div class="twice">
+  <article><strong id="badLabel"></strong><code id="badMath"></code><p id="badState"></p></article>
+  <article><strong id="goodLabel"></strong><code id="goodMath"></code><p id="goodState"></p></article>
+ </div>
+ <p id="cause"></p>
+ <div class="source"><small id="save"></small><a id="badFile" download="measured.json"></a><a id="goodFile" download="preserved.json"></a></div>
+</section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+let en=false, pos=110, answered=null, drag=null
+const tr=(zh,english)=>en?english:zh
+const say=(id,zh,english)=>$(id).textContent=tr(zh,english)
+const slots=[110,149,150]
+for(let i=0;i<=8;i++){
+ const t=document.createElementNS('http://www.w3.org/2000/svg','text')
+ t.setAttribute('x',24+54*i);t.setAttribute('y',118);t.textContent=i
+ $('ticks').append(t)
+}
+function setLanguage(){
+ document.documentElement.lang=en?'en':'zh-CN'
+ say('series','算法建模　/　布局','ALGORITHM LAB  /  PLACEMENT')
+ say('lang','English','中文')
+ say('title','平移后，模块变窄了吗？','Can moving a block make it narrower?')
+ document.title=$('title').textContent
+ say('lead','A 宽 3 格，B 的左端固定在 5。平移 A 后，宽度至少为 3 格，间距至少为 1 格。','A is three sites wide. B starts at x = 5. Keep all three sites of A and leave a gap of at least one site.')
+ say('dragTitle','拖动上排的 A','Drag A in the top row')
+ say('raw','拖动位置','Drag position')
+ say('boardNote','松手时左端就近落格，恰好半格时向右取整。','Snap the left edge to the nearest site. A tie goes right.')
+ say('rangeLabel','微调 A 的左端坐标','Fine-tune the left edge of A')
+ say('key','比较 1.49 和 1.50。哪个条件会变？','Compare 1.49 and 1.50. Which condition changes?')
+ say('ask','松手后，哪一项不合格？','Which rule fails on release?')
+ say('reveal','直接看推导','Show the calculation')
+ say('wTitle','宽度','Width')
+ say('gTitle','间距','Gap')
+ say('why','用同一个落点，查两种算法','One landing, two calculations')
+ say('badLabel','计算机从预览位置反算宽度','Width computed from the preview')
+ say('goodLabel','保留原宽度，重建右端','Keep the width and rebuild the right edge')
+ say('save','下载本次数据，用同一个检查器复核。','Save the two inputs for the same checker.')
+ say('badFile','下载反算结果','Measured width')
+ say('goodFile','下载保宽结果','Preserved width')
+ const names=tr(['A 变窄了','间距不够','两项都合格'],['A is too narrow','The gap is too small','Both rules pass'])
+ Array.from($('choices').children).forEach((button,i)=>button.textContent=names[i])
+ $('grip').setAttribute('aria-label',$('rangeLabel').textContent)
+ draw()
+}
+function state(tick){
+ const x=tick/100, left=Math.round(x), previewEnd=x+3
+ const measured=left+(previewEnd-x), right=left+3
+ return {x,left,previewEnd,measured,right}
+}
+function download(id,left,end){
+ const before=[{id:'A',x0:0,y0:0,x1:3,y1:2},{id:'B',x0:5,y0:0,x1:8,y1:2}]
+ const input={before,origins:{A:[left,0]},after:[{...before[0],x0:left,x1:end},before[1]],
+  expectedChecks:{'width:A':3,'gap:A:B':2-left,'fits:A':true,'clear:A:B':left<=1},
+  actualChecks:{'width:A':end-left,'gap:A:B':5-end,'fits:A':end-left>=3,'clear:A:B':5-end>=1}}
+ $(id).href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(input,null,2))
+}
+function draw(){
+ const tick=drag?.pos??pos, {x,left,previewEnd,measured,right}=state(tick)
+ const dx=24+54*x, goal=24+54*left, tested=answered!==null&&tick===pos
+ $('grip').setAttribute('transform','translate('+dx+' 0)')
+ $('land').setAttribute('transform','translate('+goal+' 0)')
+ $('guide').setAttribute('d','M'+dx+' 91 V100 M'+dx+' 126 L'+goal+' 153 V166')
+ $('xhead').textContent='x = '+x.toFixed(2)
+ say('snap','预计落点　x = '+left,'On release    x = '+left)
+ $('position').value=tick
+ for(const id of ['position','grip'])$(id).setAttribute('aria-valuetext','x = '+x.toFixed(2))
+ $('grip').setAttribute('aria-valuenow',String(x))
+ Array.from($('stops').children).forEach((b,i)=>b.setAttribute('aria-pressed',slots[i]===tick))
+ Array.from($('choices').children).forEach((b,i)=>b.setAttribute('aria-pressed',tested&&answered===i))
+ // Keep the height of the previous calculation while previewing a move.
+ const trying=answered!==null&&tick!==pos
+ document.body.classList.toggle('trying',trying)
+ if(trying)return
+ $('result').hidden=$('compare').hidden=!tested
+ $('reveal').hidden=tested
+ $('response').textContent=''
+ if(!tested)return
+ const gap=5-right,correct=gap<1?1:2,rawWidth=measured-left
+ $('response').dataset.wrong=answered>=0&&answered!==correct
+ if(yes(2))say('response','两项都合格。','Both rules pass.')
+ else if(yes(1))say('response','间距不够。','The gap is too small.')
+ else if(answered===0)say('response','再看 A。平移没有改变它占的格数。','Look at A again. A translation keeps its width.')
+ else say('response','再数一次 A 和 B 之间的空格。','Count the empty sites between A and B again.')
+ function yes(k){return correct===k&&(answered===k||answered===-1)}
+ $('widthTest').textContent=right+' − '+left+' = 3 ≥ 3'
+ $('widthTest').className='pass'
+ $('gapTest').textContent='5 − '+right+' = '+gap+(gap<1?' < 1':' ≥ 1')
+ $('gapTest').className=gap<1?'fail':'pass'
+ say('reason','左端落在 '+left+'，加上原宽度 3，右端就是 '+right+'。'+(gap?'中间还空着 '+gap+' 格。':'A 和 B 正好贴住。'),
+ 'The left edge lands at '+left+'. Add three to get '+right+'. '+(gap?'The gap is '+gap+(gap===1?' site.':' sites.'):'A now touches B.'))
+ $('badMath').textContent=previewEnd+' − '+x+' → '+(previewEnd-x)
+ $('goodMath').textContent=left+' + 3 = '+right
+ const bad=rawWidth!==3,match=!bad&&measured===right
+ say('badState','落格后宽度为 '+rawWidth+(rawWidth<3?'，误报过窄。':bad?'，数值已偏离。':'，这次碰巧正确。'),
+ 'Width after snapping is '+rawWidth+(rawWidth<3?'. False width error.':bad?'. The size changed.':'. This input happens to work.'))
+ say('goodState','落格后宽度始终为 3，间距为 '+gap+'。','Width stays three. The gap is '+gap+'.')
+ say('cause',match?'试试 1.10。屏幕都显示为 3，计算机也一定拿 3 比较吗？':'上面保留了计算机的实际读数。部分小数在二进制里只能近似表示。把标签改成 3 仍会用原数判分。保留整数宽度才不会凭空多一条违规。',
+ match?'Try 1.10. A label can say 3 even when the comparison uses a different number.':'Some decimal fractions are approximate in binary. Rounding the label leaves the original value in the rule check. Keep the integer width when moving the block.')
+ download('badFile',left,measured);download('goodFile',left,right)
+}
+function commit(tick){
+ if(pos!==tick){pos=tick;answered=null}
+ draw()
+}
+$('lang').onclick=()=>{en=!en;setLanguage()}
+Array.from($('stops').children).forEach((b,i)=>b.onclick=()=>commit(slots[i]))
+function answer(i){
+ if(drag)return
+ answered=i;draw()
+ $('working').scrollIntoView({block:'nearest'})
+}
+Array.from($('choices').children).forEach((b,i)=>b.onclick=()=>answer(i))
+$('reveal').onclick=()=>answer(-1)
+const limit=n=>Math.min(200,Math.max(0,Math.round(n)))
+const grip=$('grip'), slider=$('position')
+grip.addEventListener('touchstart',e=>{
+ if(e.cancelable&&e.touches.length===1)e.preventDefault()
+},{passive:false})
+grip.onkeydown=e=>{
+ if(drag)return
+ const n={Home:0,End:200,ArrowLeft:pos-1,ArrowDown:pos-1,ArrowRight:pos+1,ArrowUp:pos+1}[e.key]
+ if(n!==undefined){e.preventDefault();commit(limit(n))}
+}
+function preview(e){
+ drag.pos=limit(pos+100*(e.clientX-drag.x)/drag.step)
+ draw()
+}
+grip.onpointerdown=e=>{
+ if(drag||!e.isPrimary||e.button)return
+ e.preventDefault();grip.focus({preventScroll:true});grip.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,pos,x:e.clientX,step:54*$('board').getScreenCTM().a}
+}
+grip.onpointermove=e=>{if(drag?.id===e.pointerId)preview(e)}
+function finish(cancel){
+ if(!drag)return
+ const tick=cancel?pos:drag.pos
+ drag=null;commit(tick)
+}
+grip.onpointerup=e=>{if(drag?.id===e.pointerId){preview(e);finish(false)}}
+grip.onpointercancel=grip.onlostpointercapture=e=>{if(drag?.id===e.pointerId)finish(true)}
+slider.onpointerdown=e=>{
+ if(!drag&&e.isPrimary&&!e.button)drag={slider:true,id:e.pointerId,pos}
+}
+slider.oninput=()=>{
+ if(drag?.slider){drag.pos=+slider.value;draw()}
+ else if(!drag)commit(+slider.value)
+}
+slider.onchange=()=>{if(!drag)commit(+slider.value)}
+for(const event of ['pointerup','pointercancel'])window.addEventListener(event,e=>{
+ if(drag?.slider&&e.pointerId===drag.id)finish(event==='pointercancel')
+},true)
+setLanguage()
+</script>
+</body></html>

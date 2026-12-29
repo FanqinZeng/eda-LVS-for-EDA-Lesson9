@@ -1,0 +1,93 @@
+{
+  "nav": "#courseLinks",
+  "menu": "#courseSelect",
+  "sticky": "#courseBar",
+  "switch": "#lang",
+  "sections": [
+    {
+      "id": "overview",
+      "probe": "#startClass",
+      "interactive": true
+    },
+    {
+      "id": "video",
+      "probe": "#play",
+      "interactive": true
+    },
+    {
+      "id": "lesson",
+      "probe": ".nt-note.nt-on svg"
+    },
+    {
+      "id": "steps-demo",
+      "probe": "[data-bx-act='play']",
+      "interactive": true
+    },
+    {
+      "id": "free-lab",
+      "probe": "[data-bx-act='mark']",
+      "interactive": true
+    },
+    {
+      "id": "challenges",
+      "probe": "[data-bx-act='check']",
+      "interactive": true
+    },
+    {
+      "id": "code",
+      "probe": "#py-source",
+      "interactive": true
+    },
+    {
+      "id": "quiz",
+      "probe": "button[data-pick='0']",
+      "interactive": true
+    },
+    {
+      "id": "summary",
+      "probe": "#summaryBody button",
+      "interactive": true
+    },
+    {
+      "id": "resources",
+      "probe": "#assetsBody a[download]",
+      "interactive": true
+    }
+  ],
+  "seed": [
+    {
+      "selector": "#labBody [data-bx-select]",
+      "choose": "2"
+    },
+    {
+      "selector": "#quizBody [data-pick='0']"
+    }
+  ],
+  "watch": [
+    {
+      "selector": "#labBody [data-bx-select]",
+      "expected": "2"
+    },
+    {
+      "selector": "#quizBody [data-pick='0']",
+      "attr": "aria-pressed",
+      "expected": "true"
+    },
+    {
+      "selector": "#film",
+      "attr": "data-cue"
+    },
+    {
+      "selector": "#seek"
+    }
+  ],
+  "assets": {
+    "selector": "#assetsBody a[download]",
+    "required": [
+      "lesson.mp4",
+      "coding/practice.py",
+      "coding/solution.py",
+      "example.json"
+    ]
+  }
+}

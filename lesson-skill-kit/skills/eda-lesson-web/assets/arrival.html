@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>时序练习 · Q 何时稳定</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f6f0;color:#162e40;font:16px/1.55 system-ui,sans-serif}
+main{width:min(92%,34rem);margin:clamp(10px,5vh,44px) auto}
+h1{margin:0;font-size:clamp(1.35rem,6vw,1.9rem)}p{margin:.3rem 0}
+label{display:flex;align-items:center;gap:12px;padding:.6rem 0}
+select,button{font:inherit;color:inherit;background:white;border:1px solid #688290;border-radius:8px;cursor:pointer}
+select{padding:5px 10px}
+button{width:100%;min-height:44px;display:grid;grid-template-columns:6px 1fr auto;gap:10px;align-items:center;padding:7px 14px 7px 8px;text-align:left;margin-top:6px}
+button i{visibility:hidden;width:5px;height:26px;background:#096657;border-radius:4px}
+button[aria-current]{background:#e6f7f2;border-color:#096657}
+button[aria-current] i{visibility:visible}
+button strong{font-variant-numeric:tabular-nums}
+article{margin-top:12px;padding:10px 16px;background:#112e40;border-radius:9px;color:#c8dbe3}
+article p+p{margin-top:9px}
+span[aria-current]{color:#ffe59b;text-decoration:underline;text-underline-offset:.14em;text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #a33900;outline-offset:2px}
+@media(max-width:420px){main{margin:10px auto}article{padding:8px 10px;font-size:15px}}
+</style>
+<main>
+<h1>两条输入路径，Q 何时稳定？</h1>
+<p>门延迟为 2 ns。点一行，对照两种讲法。</p>
+<label>B 到达时间
+  <select id="arrival"><option>2</option><option>3</option><option selected>5</option></select> ns
+</label>
+<div id="values"></div>
+<article aria-label="双语对照"><p id="zh"></p><p id="en" lang="en"></p></article>
+</main>
+<script>
+const arrival = document.querySelector('#arrival')
+function choose(id) {
+  for (const n of document.querySelectorAll('[data-proof],[data-fact]')) {
+    if ((n.dataset.proof || n.dataset.fact) === id) n.setAttribute('aria-current','true')
+    else n.removeAttribute('aria-current')
+  }
+}
+function draw() {
+  const b = Number(arrival.value), t = Math.max(3,b), q = t+2
+  // One row and its two explanations share the same key, even in a tie.
+  const rows = [
+    ['a','输入 A','3 ns','A 在 3 ns 到达。','A arrives at 3 ns. '],
+    ['b','输入 B',b+' ns','B 在 '+b+' ns 到达。','B arrives at '+b+' ns. '],
+    ['q','输出 Q',t+' + 2 = '+q+' ns','等到 '+t+' ns，再加门延迟，Q 在 '+q+' ns 稳定。',
+      'Both inputs are ready at '+t+' ns. Add the gate delay to get '+q+' ns at Q.']
+  ]
+  document.querySelector('#values').innerHTML=rows.map(([id,label,val])=>
+    '<button data-proof="'+id+'"><i></i><b>'+label+'</b><strong>'+val+'</strong></button>').join('')
+  for (const [i,lang] of ['zh','en'].entries()) {
+    document.getElementById(lang).innerHTML=rows.map(row=>
+      '<span data-fact="'+row[0]+'">'+row[3+i]+'</span>').join('')
+  }
+  choose('q')
+}
+document.querySelector('#values').addEventListener('click',e=>{const n=e.target.closest('button'); if(n) choose(n.dataset.proof)})
+arrival.addEventListener('change',draw)
+draw()
+</script>
+</html>

@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>走线最短，位置就合适吗？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f7;color:#172d43;font:16px/1.5 system-ui,sans-serif}
+main{max-width:700px;margin:auto;padding:16px clamp(12px,3vw,24px) 38px}
+header,nav,.row,.tools,.data{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header,.tools,.data{justify-content:space-between}
+header strong{color:#066351;letter-spacing:.09em;font-size:14px}
+h1{margin:8px 0 4px;line-height:1.24;font-size:clamp(23px,4.5vw,32px)}
+p{margin:6px 0 12px}
+button{font:600 15px/1.3 system-ui;color:inherit;cursor:pointer;min-height:43px;border-radius:8px;background:white;border:1px solid #b9cbd3;padding:8px 13px}
+button:hover:enabled{border-color:#006a5a}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible{outline:3px solid #245ac1;outline-offset:2px}
+button.primary{background:#006654;border-color:transparent;color:white}
+nav button{flex:1;padding-inline:5px}
+nav button[aria-current=true]{background:#d7efe7;color:#075448;border-color:#7db8a8}
+figure{margin:12px 0;background:white;border:1px solid #ccdce1;border-radius:14px;overflow:hidden}
+.tools{padding:10px 14px 0}
+#position,.data{font-variant-numeric:tabular-nums}
+#position{color:#055d56;font-size:18px}
+#minus,#plus{font-size:19px;min-width:44px}
+svg{display:block;width:100%;height:auto;user-select:none}
+svg text{text-anchor:middle;font:600 19px system-ui;fill:#143347}
+#knob,#knob *{touch-action:none;cursor:grab;outline:none}
+#knob text{fill:white;pointer-events:none}
+#knob:focus-visible .halo,#knob:active .halo{stroke:#2273cd;stroke-width:3}
+.data{background:#edf3f6;padding:13px 16px;font-size:17px}
+#ab{color:#006356}
+#bc{color:#5142a0}
+#answers{margin-bottom:10px}
+#answers button{flex:auto;border-color:#8063af;color:#4b3081}
+figcaption{position:relative;background:#143247}
+#preview,#caption{padding:12px 15px;color:#f4fcfe;background:#143247;min-height:66px}
+#preview{position:absolute;inset:0;font-size:15px;line-height:1.4;padding-block:9px;
+ font-variant-numeric:tabular-nums;color:#9cf6da;white-space:pre-line}
+.previewing :is(#candidate,#caption,#status,#answers,#note){visibility:hidden}
+#caption[data-grade=pass]{background:#065445}
+#caption[data-grade=retry]{background:#673522}
+#status{color:#44616f;font-size:14px;margin-top:10px}
+#note{color:#496271;font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:500px){
+ button{padding:8px 10px;font-size:14px}nav{gap:5px}nav button{font-size:13px;padding:6px 3px}
+ .tools{padding:8px 9px 0}.data{font-size:14px;gap:4px;padding:12px 9px}
+ #position{font-size:15px}svg text{font-size:24px}#knob text{font-size:21px}
+ header strong{font-size:12px}#caption{font-size:15px}
+}
+</style>
+<main>
+ <header><strong id="label"></strong><button id="lang"></button></header>
+ <h1 id="heading"></h1><p id="task"></p>
+ <nav id="steps"><button id="start"></button><button id="compare"></button><button id="conclude"></button></nav>
+ <figure>
+  <div class="tools">
+   <strong id="position"></strong>
+   <div class="row"><button id="minus">−</button><button id="plus">+</button></div>
+  </div>
+  <svg id="board" viewBox="0 0 624 248" role="group">
+   <defs>
+    <pattern id="stripe" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+     <rect width="10" height="10" fill="#fff0d3"/><path d="M0 0V10" stroke="#edce92" stroke-width="4"/>
+    </pattern>
+   </defs>
+   <g id="axis"></g>
+   <rect x="246" y="77" width="132" height="52" rx="6" fill="url(#stripe)" stroke="#bb7622"/>
+   <path id="first" fill="none" stroke="#00796a" stroke-width="5" stroke-linejoin="round"/>
+   <path id="second" fill="none" stroke="#6658b4" stroke-width="5" stroke-linejoin="round"/>
+   <circle cx="136" cy="36" r="19" fill="#c5efe6"/><text x="136" y="43">A</text>
+   <circle cx="488" cy="170" r="19" fill="#e3deff"/><text x="488" y="177">C</text>
+   <g id="candidate" aria-hidden="true" pointer-events="none">
+    <circle r="19" fill="#faf5ff" stroke="#61419b" stroke-width="3" stroke-dasharray="6 4"/>
+    <text y="7">?</text>
+   </g>
+   <g id="knob" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="12" aria-orientation="horizontal">
+    <circle r="34" fill="transparent"/><circle class="halo" r="25" stroke="transparent" fill="none"/>
+    <circle r="21" fill="#102f43"/><text y="7">B</text>
+   </g>
+  </svg>
+  <div class="data"><strong id="ab"></strong><strong id="bc"></strong><strong id="sum"></strong></div>
+  <figcaption>
+   <div id="caption" role="status" aria-atomic="true"></div>
+   <div id="preview" hidden></div>
+  </figcaption>
+ </figure>
+ <div class="row" id="answers" hidden>
+  <button id="blocked"></button><button id="detour"></button><button id="optimal"></button>
+ </div>
+ <div class="row" id="lesson">
+  <button id="open" class="primary"></button><button id="ask"></button><button id="play"></button>
+  <button id="next"></button><button id="replay"></button><button id="undo"></button>
+ </div>
+ <div class="row" id="lab" hidden>
+  <button id="grade"></button><button id="back"></button><button id="hear"></button>
+  <button id="discard"></button><button class="primary" id="apply"></button>
+ </div>
+ <p id="status" role="status"></p><p id="note"></p>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const frames={start:0,compare:6,conclude:8}, order=Object.keys(frames)
+let en=false, main={step:'compare',custom:null,trial:null,answer:null,delta:null,last:null}, draft=null, gesture=null
+let speaking=false,voiceId=0,unavailable=false
+const past=[],tts=window.speechSynthesis, tr=(zh,english)=>en?english:zh
+const clamp=x=>Math.min(12,Math.max(0,x)), px=x=>48+44*x
+const clone=value=>JSON.parse(JSON.stringify(value))
+const at=state=>state.custom??frames[state.step]
+const view=()=>draft?draft.x:at(main)
+const changed=()=>draft.x!==draft.entryX
+const phase=()=>draft?'lab':main.delta?'feedback':main.trial??main.step
+const trialX=x=>x<6?x+1:x-1
+$('axis').innerHTML=Array.from({length:13},(_,x)=>
+ '<path d="M'+px(x)+' 18V191" stroke="#d8e3e9" stroke-dasharray="4 5"/><text x="'+px(x)+'" y="229">'+x+'</text>'
+).join('')+'<path d="M48 103H576" stroke="#95aebd" stroke-width="2"/>'
+
+function solve(x){
+ const ab=Math.abs(x-2)+1,bc=Math.abs(10-x)+1,total=ab+bc
+ const blocked=x>=5&&x<=7
+ return {x,ab,bc,total,blocked,pass:!blocked&&total===10}
+}
+function verdict(r){
+ if(r.blocked)return tr('线长达到了下限，但该格在禁放区。','The length is minimal, but this site is reserved.')
+ if(!r.pass)return tr('位置合法，但绕行多出 '+(r.total-10)+' 格。','Legal site, but the detour adds '+(r.total-10)+' units.')
+ return tr('该格避开了禁放区，总长也达到了下限。','This site clears the reserved zone and gives the shortest route.')
+}
+function predict(x){
+ const t=solve(trialX(x))
+ if(main.trial==='question')return tr(
+  'B 在 x = '+x+'。假设移到虚线圈 x = '+t.x+'，位置和总长会怎样？',
+  'B is at x = '+x+'. What if it moved to the dashed circle at x = '+t.x+'?')
+ const key=t.blocked?'blocked':t.pass?'optimal':'detour'
+ const grade=!main.answer?'':main.answer===key?tr('答对了。','Correct. '):tr('再核对一次。','Check again. ')
+ return grade+tr('试算 x = ','Trial x = ')+t.x+' · AB = '+t.ab+' · BC = '+t.bc+
+  tr('，共 '+t.total+' 格。','. Total '+t.total+'. ')+verdict(t)+
+  tr('实际 B 仍在 x = '+x+'。',' B stays at x = '+x+'.')
+}
+// A local move and the whole lab session can have different starting points.
+function comparison(base,r){
+ const before=solve(base)
+ return 'B '+base+' → '+r.x+' · '+tr('总长 ','Total ')+before.total+' → '+r.total+
+  '\nAB '+before.ab+' → '+r.ab+'   ·   BC '+before.bc+' → '+r.bc
+}
+function sentence(r){
+ const where=tr('B 在 x = ','B is at x = ')+r.x
+ const lengths='AB = '+r.ab+' · BC = '+r.bc
+ if(draft&&!draft.checked&&draft.history.length){
+  const latest=comparison(draft.history.at(-1).x,r)
+  return tr('本次移动 · ','Last move · ')+latest.replace('\n',' · ')+
+   tr('。带回时将与接手位置 '+draft.entryX+' 比较。',' Compare with entry '+draft.entryX+' when you apply.')
+ }
+ if(draft)return draft.checked?tr(r.pass?'通过。':'再试一次。',r.pass?'Passed. ':'Try again. ')+verdict(r):
+  tr('你从 x = '+draft.entryX+' 接手。现在'+where+'。检查时要同时满足线长和位置条件。',
+     'You took over at x = '+draft.entryX+'. Now '+where+'. Check both the length and the site.')
+ if(main.delta)return tr('你把 B 从 '+main.delta.from+' 移到了 '+r.x+'。','You moved B from '+main.delta.from+' to '+r.x+'. ')+verdict(r)
+ if(main.trial)return predict(r.x)
+ if(main.step==='start')return tr('A 和 C 横向相距 8 格，纵向相距 2 格。总长至少为 10 格。','A and C are 8 units apart horizontally and 2 vertically. The total is at least 10.')+' '+where+tr('。','.')
+ if(main.step==='compare')return where+' · '+lengths+tr('，合计 '+r.total+' 格。再看 B 的位置，两个条件都满足吗？',
+   '. Total '+r.total+'. Check where B is. Are both conditions met?')
+ return where+' · '+lengths+tr('，总长 '+r.total+'。','. Total '+r.total+'. ')+verdict(r)
+}
+function paint(x){
+ const u=px(x),r=solve(Math.round(x))
+ $('knob').setAttribute('transform','translate('+u+' 103)')
+ $('knob').setAttribute('aria-valuenow',r.x)
+ $('first').setAttribute('d','M136 36H'+u+'V103')
+ $('second').setAttribute('d','M'+u+' 103V170H488')
+ $('position').textContent=(gesture?.moved?tr('松手落格','On release'):tr('当前位置','Position'))+'  ·  x = '+r.x
+ $('ab').textContent='AB = '+r.ab
+ $('bc').textContent='BC = '+r.bc
+ $('sum').textContent=tr('总长 ','Total ')+r.total
+}
+function draw(){
+ document.body.classList.remove('previewing')
+ $('preview').hidden=true
+ $('preview').textContent=''
+ const active=!!draft,x=view(),r=solve(x)
+ const question=phase()==='question',proof=phase()==='proof'
+ document.documentElement.lang=en?'en':'zh-CN'
+ document.title=$('heading').textContent=tr('走线最短，位置就合适吗？','Is the shortest route enough?')
+ $('label').textContent=active?tr('布局 · 实验草稿','PLACEMENT · DRAFT'):tr('布局 · 主课','PLACEMENT · LESSON')
+ $('lang').textContent=tr('English','中文')
+ $('task').textContent=tr('横拖中间行的 B，让两段走线总长最短。斜纹区 5 到 7 禁止放置 B，走线可以穿过。','Slide B along the middle row to minimize total wire length. Sites 5 through 7 are reserved. Wires may cross them.')
+ $('board').setAttribute('aria-label',tr('A 在第 2 列，C 在第 10 列。每段都跨一行。','A is at column 2 and C at column 10. Each wire spans one row.'))
+ $('knob').setAttribute('aria-label',tr('B 的横坐标','Column of B'))
+ $('minus').setAttribute('aria-label',tr('左移一格','Move left'))
+ $('plus').setAttribute('aria-label',tr('右移一格','Move right'))
+ $('minus').disabled=x===0
+ $('plus').disabled=x===12
+ const words={
+  start:tr('1　下限','1  Bound'),compare:tr('2　比较','2  Compare'),conclude:tr('3　结论','3  Verdict'),
+  open:tr('接手试一试','Try this frame'),ask:main.trial?tr('回看问题','Revisit question'):tr('预测邻格','Predict a move'),
+  blocked:tr('禁放','Reserved'),detour:tr('可放但绕路','Legal, longer'),optimal:tr('可放且最短','Legal, shortest'),
+  play:speaking?tr('暂停','Pause'):question?tr('听完看推导','Play through proof'):proof?tr('听推导','Hear proof'):tr('朗读并继续','Play lesson'),
+  next:question?tr('跳过看推导','Skip to proof'):proof?tr('回到比较','Back to comparison'):tr('下一步','Next'),
+  replay:tr('重听上次改动','Replay last edit'),undo:tr('撤销带回','Undo return'),
+  grade:tr('检查','Check'),back:tr('撤销移动','Undo move'),hear:speaking?tr('停止','Stop'):tr('听说明','Listen'),
+  discard:tr('放弃并返回','Discard'),apply:active&&changed()?tr('带回并续讲','Apply and play'):
+   main.custom===null?tr('按示范续讲','Resume example'):tr('沿原输入续讲','Resume unchanged')
+ }
+ for(const [id,value] of Object.entries(words))$(id).textContent=value
+ for(const key of order){
+  $(key).disabled=active
+  $(key).setAttribute('aria-current',String(main.step===key))
+ }
+ $('lesson').hidden=active
+ $('ask').hidden=main.step!=='compare'||question
+ $('answers').hidden=!question
+ $('replay').hidden=!main.last||!!main.delta
+ $('candidate').style.display=question||proof?'':'none'
+ $('candidate').setAttribute('transform','translate('+px(trialX(x))+' 103)')
+ $('lab').hidden=!active
+ $('back').disabled=!draft?.history.length
+ $('undo').disabled=!past.length
+ $('next').disabled=!main.delta&&main.step==='conclude'
+ $('caption').dataset.phase=phase()
+ $('caption').dataset.grade=draft?.checked?(r.pass?'pass':'retry'):''
+ $('caption').textContent=sentence(r)
+ $('status').textContent=unavailable?tr('系统朗读不可用，请看字幕并手动前进。','Speech unavailable. Use the captions and step controls.'):
+  speaking?tr('朗读中','Speaking'):active?tr('实验中的修改尚未写入主课。','Draft edits have not been applied.'):
+  main.custom===null?tr('示范依次经过 0、6、8。','The example visits 0, 6 and 8.'):tr('主课沿用你的位置。','The lesson keeps your position.')
+ $('note').textContent=question||proof?tr('虚线圈表示试算位置。图下的长度始终对应实心 B。','The dashed circle marks a trial. The row under the board shows lengths for the solid B.'):
+  tr('横向距离取绝对值，每段另加一格竖直距离。也可聚焦 B 用方向键移动。','Add one vertical unit to each absolute horizontal distance. Focus B to use the arrow keys.')
+ paint(x)
+}
+
+// Playback identity never comes from a saved scene. Invalidate before cancel().
+function stop(){
+ voiceId++
+ speaking=false
+ tts?.cancel()
+}
+function advance(){
+ // Temporary feedback never becomes a step in the lesson or the trial.
+ if(main.delta){const resume=!main.delta.replay;main.delta=null;return resume}
+ if(main.trial==='question'){main.trial='proof';return true}
+ if(main.trial==='proof'){main.trial=null;main.answer=null;return true}
+ if(main.step==='conclude')return false
+ main.step=order[order.indexOf(main.step)+1]
+ return true
+}
+function speak(){
+ stop()
+ const mine=voiceId,labOnly=!!draft
+ unavailable=false
+ const fail=()=>{
+  if(mine!==voiceId)return
+  voiceId++;speaking=false;unavailable=true;draw()
+ }
+ if(!tts||typeof SpeechSynthesisUtterance==='undefined'){fail();return}
+ speaking=true;draw()
+ const u=new SpeechSynthesisUtterance($('caption').textContent)
+ u.lang=document.documentElement.lang
+ u.onerror=fail
+ u.onend=()=>{
+  if(mine!==voiceId)return
+  voiceId++;speaking=false
+  if(!labOnly&&phase()!=='proof'&&advance())speak()
+  else draw()
+ }
+ try{tts.speak(u)}catch{fail()}
+}
+function enter(){
+ stop()
+ draft={entry:clone(main),entryX:at(main),x:at(main),history:[],checked:false}
+ draw()
+}
+function edit(x){
+ if(!draft)enter()
+ const value=clamp(Math.round(x))
+ if(value!==draft.x){
+  stop()
+  draft.history.push({x:draft.x,checked:draft.checked})
+  draft.x=value;draft.checked=false
+ }
+ draw()
+}
+function leave(apply){
+ stop()
+ const commit=apply&&changed()
+ main=clone(draft.entry)
+ if(commit){
+  past.push(clone(main))
+  main.custom=draft.x
+  main.answer=null
+  main.last={from:draft.entryX,to:draft.x}
+  main.delta=main.last
+ }else if(apply){
+  // Even when re-entering during feedback, resume the interrupted step once.
+  main.delta=null
+ }
+ draft=null
+ draw()
+ $('open').focus({preventScroll:true})
+ if(apply)speak()
+}
+function locate(step,trial=null){
+ stop()
+ Object.assign(main,{step,trial,answer:null,delta:null})
+ draw()
+}
+for(const key of order)$(key).onclick=()=>locate(key)
+$('ask').onclick=()=>{locate('compare','question');$('blocked').focus()}
+for(const choice of ['blocked','detour','optimal'])$(choice).onclick=()=>{
+ const resume=speaking
+ stop();main.answer=choice;advance();draw()
+ $('ask').focus({preventScroll:true})
+ if(resume)speak()
+}
+$('replay').onclick=()=>{main.delta={...main.last,replay:true};speak()}
+$('open').onclick=()=>{enter();$('knob').focus({preventScroll:true})}
+$('play').onclick=$('hear').onclick=()=>{if(speaking){stop();draw()}else speak()}
+$('next').onclick=()=>{stop();advance();draw()}
+$('undo').onclick=()=>{stop();main=past.pop();draw()}
+$('lang').onclick=()=>{
+ const restart=speaking
+ stop();en=!en;draw()
+ if(restart)speak()
+}
+$('grade').onclick=()=>{stop();draft.checked=true;draw()}
+$('back').onclick=()=>{stop();Object.assign(draft,draft.history.pop());draw()}
+$('discard').onclick=()=>leave(false)
+$('apply').onclick=()=>leave(true)
+$('minus').onclick=()=>edit(view()-1)
+$('plus').onclick=()=>edit(view()+1)
+const knob=$('knob')
+// Only the movable target takes a single contact. Keep page scroll outside B.
+knob.addEventListener('touchstart',e=>{
+ if(e.cancelable&&e.touches.length===1)e.preventDefault()
+},{passive:false})
+function modelX(e){
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform($('board').getScreenCTM().inverse())
+ return (p.x-48)/44
+}
+knob.onkeydown=e=>{
+ const target={ArrowLeft:view()-1,ArrowRight:view()+1,Home:0,End:12}[e.key]
+ if(target===undefined)return
+ e.preventDefault()
+ if(!gesture)edit(target)
+}
+knob.onpointerdown=e=>{
+ if(gesture||!e.isPrimary||e.button!==0)return
+ e.preventDefault()
+ const base=view()
+ gesture={id:e.pointerId,base,offset:modelX(e)-base,pressX:e.clientX,moved:false}
+ knob.setPointerCapture(e.pointerId)
+ stop()
+ draw()
+ knob.focus({preventScroll:true})
+}
+knob.onpointermove=e=>{
+ if(!gesture||gesture.id!==e.pointerId)return
+ if(!gesture.moved&&Math.abs(e.clientX-gesture.pressX)<3)return
+ gesture.moved=true
+ const x=clamp(modelX(e)-gesture.offset)
+ paint(x)
+ document.body.classList.add('previewing')
+ $('preview').textContent=tr('预览 · ','Trial · ')+comparison(gesture.base,solve(Math.round(x)))
+ $('preview').hidden=false
+}
+knob.onpointerup=knob.onpointercancel=knob.onlostpointercapture=e=>{
+ if(!gesture||gesture.id!==e.pointerId)return
+ const {base,offset,moved}=gesture
+ gesture=null
+ if(e.type==='pointerup'&&moved){
+  // Use the release coordinate even when the final pointermove was coalesced.
+  const to=clamp(Math.round(modelX(e)-offset))
+  if(to!==base){edit(to);return}
+ }
+ draw()
+}
+document.addEventListener('click',e=>{if(gesture&&e.target.closest('button'))e.stopImmediatePropagation()},true)
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gesture=null;stop();draw()}})
+window.addEventListener('pagehide',stop)
+draw()
+</script>
+</html>

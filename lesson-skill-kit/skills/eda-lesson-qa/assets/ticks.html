@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>进度条 · 同一格，两幅画</title>
+<style>
+:root{font:16px/1.5 system-ui,-apple-system,"PingFang SC",sans-serif;color:#173441;background:#f3f5f1;--ink:#123040;--jade:#006b5b;--mint:#82e8c5;--gold:#ffd482}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,figure,h1,h2,p{margin:0}
+main{max-width:1020px;margin:auto;padding:28px 24px}
+header,.line,.row,.switches,.lab{display:flex;gap:10px}
+header,.line{justify-content:space-between;align-items:flex-start}
+header{margin-bottom:22px}
+h1{font-size:clamp(1.55rem,4vw,2.2rem);letter-spacing:-.025em;line-height:1.25;margin:6px 0}
+h2{font-size:1.18rem;line-height:1.4}
+.eyebrow{color:var(--jade);letter-spacing:.08em;font-size:.8rem;font-weight:800}
+.muted,footer{color:#48606d;font-size:.935rem}
+button{min-height:43px;padding:8px 13px;border-radius:9px;background:#fff;color:var(--ink);border:1px solid #adc4c7;font:inherit;font-weight:680;cursor:pointer}
+button:hover{background:#e4f3ed}
+button.primary:hover{background:#005347}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #d6740b;outline-offset:3px}
+button[aria-pressed=true],.primary{background:var(--jade);color:white;border-color:var(--jade)}
+button:disabled{cursor:default;opacity:.54}
+#lang{flex-shrink:0}
+body{font-variant-numeric:tabular-nums}
+.lab{gap:17px;align-items:start}
+figure,.card{min-width:0;border-radius:18px;overflow:hidden}
+figure{color:#f1f9fa;background:var(--ink);flex:1.22}
+.line{padding:18px 20px 0;font-weight:730}
+#position{color:var(--gold)}
+#problem{padding:10px 20px 12px;font-size:1.22rem;font-weight:720}
+#visual{background:#0d2635}
+svg{display:block;width:100%;font-family:inherit}
+#needle{transition:transform .18s ease}
+#status{transition:fill .2s}
+@media(prefers-reduced-motion:reduce){#needle,#status{transition:none}}
+figcaption{padding:13px 20px 17px;background:#193a4d}
+#where{line-height:1.6;color:#d8e8ec}
+#read{font-weight:800;color:var(--gold);font-size:1.13rem}
+.panel{flex:1;min-width:0}
+.card{border:1px solid #d4dfde;background:white;padding:20px}
+.card p{margin-top:9px}
+.row,.switches{flex-wrap:wrap;align-items:center;margin:12px 0;gap:8px}
+.row>:is(button){flex:auto}
+.switches button{padding:6px 12px}
+#answer{padding:12px 14px;border-radius:10px;margin-top:13px;background:#fff1da;color:#6b3800;font-weight:620}
+#figureText{font-size:.93rem}
+#math{font-weight:750;color:var(--jade);font-size:1.08rem}
+#factor{border-top:1px solid #d4dfde;padding-top:13px;margin-top:15px}
+#shift{width:100%;height:38px;margin:2px 0 0;display:block;accent-color:var(--jade);cursor:pointer}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:.87rem;color:#48606d}
+#local{display:none}
+#restore{width:100%;margin-top:14px}
+#outcome{padding:10px 12px;background:#e3f4ec;border-radius:9px;font-weight:600;margin-top:10px}
+#outcome[data-mode=diff]{background:#fff1da;color:#633603}
+footer{margin-top:16px}
+#reset{margin-top:12px}
+@media(max-width:780px){
+ main{max-width:600px;padding:16px}
+ .lab{display:grid;grid-template-columns:minmax(0,1fr)}
+ header{margin-bottom:14px}
+ #local{display:block;font-size:.95rem;font-weight:700;color:var(--jade);min-height:2.8em}
+ #left,#right{padding-inline:4px;font-size:.9rem}
+}
+@media(max-width:420px){
+ main{padding:14px 10px 24px}
+ .card{padding:14px}
+ .line{padding:14px 14px 0}
+ #problem,figcaption{padding:10px 14px}
+ #problem{font-size:1.07rem}
+ .switches{gap:7px}
+ .switches button{flex:auto;padding:6px 9px}
+ #lang{padding:6px 9px}
+ .eyebrow{font-size:.74rem}
+}
+</style>
+<main>
+<header><div><div class="eyebrow" id="tag"></div><h1 id="name"></h1><p class="muted" id="intro"></p></div><button id="lang"></button></header>
+<div class="lab">
+<figure>
+ <div class="line"><span id="scene"></span><span id="position"></span></div>
+ <div id="problem"></div>
+ <div id="visual">
+  <svg viewBox="0 0 480 236" role="img" aria-labelledby="alt">
+   <title id="alt"></title>
+   <g font-size="19" font-weight="700" text-anchor="middle">
+    <path d="M43 59H438" stroke="#74a3b3" stroke-width="4"/>
+    <circle cx="43" cy="59" r="7" fill="#82e8c5"/>
+    <path d="M438 59l-14 -8v16Z" fill="#82e8c5"/>
+    <rect x="82" y="32" width="110" height="54" rx="12" fill="#9de5d5"/>
+    <rect x="234" y="32" width="110" height="54" rx="12" fill="#9de5d5"/>
+    <text x="137" y="66" fill="#103345">3 ns</text>
+    <text x="289" y="66" fill="#103345">5 ns</text>
+    <circle id="status" cx="392" cy="59" r="24" fill="#ffd482"/>
+    <text x="392" y="66" id="sum" fill="#0c2a38">?</text>
+   </g>
+   <g fill="#b6d2db" font-size="18" font-weight="600">
+    <text id="axis" x="24" y="125"></text>
+    <text id="units" x="456" y="125" text-anchor="end"></text>
+   </g>
+   <g id="marks"></g>
+   <g id="needle"><path d="M0 144V189" stroke="#82e8c5" stroke-width="4"/><path d="M0 158L-9 144H9Z" fill="#82e8c5"/></g>
+  </svg>
+ </div>
+ <figcaption><div id="read"></div><div id="where"></div></figcaption>
+</figure>
+<div class="panel">
+<section class="card" id="start">
+ <h2 id="guess"></h2>
+ <p id="change"></p>
+ <div class="row" id="answers"><button>24</button><button>25</button><button>26</button></div>
+ <button id="skip"></button>
+</section>
+<section class="card" id="lab" hidden>
+ <h2 id="title" tabindex="-1"></h2>
+ <p id="answer" hidden></p>
+ <div id="choose" class="switches" role="group"></div>
+ <p id="math"></p><p id="figureText"></p>
+ <h2 id="factor"></h2>
+ <div class="row"><button id="left"></button><button id="right"></button></div>
+ <label for="shift" class="muted" id="axisLabel"></label>
+ <input type="range" id="shift" min="940" max="1060" step="1" value="1000">
+ <div class="ends"><span id="earlier"></span><span id="later"></span></div>
+ <p id="local"></p>
+ <button id="restore" class="primary"></button>
+ <p id="outcome" role="status"></p>
+</section>
+<button id="reset" hidden></button>
+</div>
+</div>
+<footer id="note"></footer>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const say=(id,label)=>$(id).textContent=label
+let en=false,opened=false,pick=null,count=40,x=1000,side=1,back=null
+const T=(zh,english)=>en?english:zh
+const fmt=a=>Number(a.toFixed(3)).toString()
+function place(v,s){
+ x=v;side=s;back=null
+ $('shift').value=x
+ render()
+}
+function openLab(answer){
+ pick=answer;opened=true;count=41;place(1000,1)
+ $('title').focus({preventScroll:true})
+ if(innerWidth<=780)document.querySelector('figure').scrollIntoView({block:'start'})
+}
+function select(n){
+ count=n;pick=null;place(1000,1)
+}
+for(const n of [40,41,42,16]){
+ const b=document.createElement('button')
+ b.textContent=n;b.dataset.n=n
+ b.onclick=()=>select(n)
+ $('choose').append(b)
+}
+for(const b of $('answers').children)b.onclick=()=>openLab(Number(b.textContent))
+$('lang').onclick=()=>{en=!en;render()}
+$('skip').onclick=()=>openLab(null)
+$('reset').onclick=()=>{opened=false;count=40;pick=null;place(1000,1)
+ $('answers').firstElementChild.focus({preventScroll:true})
+ document.querySelector('header').scrollIntoView({block:'start'})}
+$('left').onclick=()=>place(1000,1)
+$('right').onclick=()=>place(1000,2)
+$('shift').oninput=e=>{
+ const v=Number(e.target.value)
+ place(v,v===1000?side:v<1000?1:2)
+}
+$('restore').onclick=()=>{
+ const old={x,side}
+ const v=Math.round(x/count)*count
+ place(v,v>=1000?2:1);back=old;render()
+}
+function render(){
+ document.documentElement.lang=en?'en':'zh-CN'
+ say('lang',T('English','中文'))
+ say('tag',T('播放进度　/　教师实验','PLAYBACK  /  LAB'))
+ document.title=T('进度条 · 同一格，两幅画','Seek bar · One tick, two scenes')
+ say('name',T('同一格，还是同一步吗？','Same tick, same step?'))
+ say('intro',T('每步等长。进度条从 0 到 1000，取最近的整数，正好一半向上取。','Equal steps. Round the 0–1000 reading to the nearest tick, with ties up.'))
+ $('lab').hidden=!opened
+ $('start').hidden=opened
+ $('reset').hidden=!opened
+ say('guess',T('先猜一个刻度','Predict the tick'))
+ say('change',T('现在一共 40 步，停在第 1 步末尾。如果在最后加一步，仍停在第 1 步末尾，进度条会显示哪一格？','This lesson has 40 steps. Append one more at the end. Still paused at the end of step 1, which tick will you see?'))
+ say('skip',T('直接试验','Skip to the lab'))
+ say('title',T('选择总步数','Choose the step count'))
+ $('choose').setAttribute('aria-label',$('title').textContent)
+ for(const b of $('choose').children)b.setAttribute('aria-pressed',+b.dataset.n===count)
+ $('answer').hidden=pick===null
+ say('answer',pick===null?'':(pick===24?T('猜对了。','Correct. '):T('你选了 ','You chose ')+pick+T('。','. '))+T('增加一步后，第一步结束时显示 24。','After adding a step, the first step ends at tick 24.'))
+ say('factor',T('让两幅画停在同一时刻','Compare two frames at one instant'))
+ say('left',T('第 1 步末尾','End of step 1'))
+ say('right',T('第 2 步开头','Start of step 2'))
+ say('axisLabel',T('放大交界处，拖动查看前后两帧','Drag near the boundary'))
+ say('earlier',T('第 1 步内','In step 1'))
+ say('later',T('第 2 步内','In step 2'))
+ for(const [id,n] of [['left',1],['right',2]])$(id).setAttribute('aria-pressed',x===1000&&side===n)
+ const exact=x/count,tick=Math.round(exact)
+ const loc=(x-(side-1)*1000)/10
+ const question=side===1
+ const title=question?T('第 1 步 · 提问','Step 1 · Question'):T('第 2 步 · 推导','Step 2 · Proof')
+ say('scene',title)
+ say('position',fmt(loc)+'%')
+ $('shift').setAttribute('aria-valuetext',title+' '+fmt(loc)+'%')
+ say('problem',question?T('时限 7 ns。这条路径会超时吗？','Limit 7 ns. Will this path be late?'):T('3 + 5 = 8 ns，超时 1 ns。','3 + 5 = 8 ns. Late by 1 ns.'))
+ say('sum',question?'?':'8')
+ $('status').setAttribute('fill',question?'#ffd482':'#ffab8b')
+ say('axis',T('刻度放大图','Zoomed ticks'))
+ say('units',T('全程 '+count+' 步',count+' steps total'))
+ const center=Math.round(1000/count)
+ const gap=40
+ const offset=v=>240+(v-center)*gap
+ const major=offset(tick)
+ $('marks').innerHTML='<rect x="'+(major-gap/2)+'" y="164" width="'+gap+'" height="24" rx="4" fill="#215f61"/><path d="M20 176H460" stroke="#7194a0" stroke-width="2"/>'+Array.from({length:11},(_,i)=>{
+   const n=center+i-5,X=offset(n)
+   return '<path d="M'+X+' 168v16" stroke="#a8c7d0" stroke-width="2"/><text x="'+X+'" y="216" text-anchor="middle" font-weight="700" font-size="19" fill="'+(n===tick?'#82e8c5':'#c5d9e0')+'">'+n+'</text>'
+ }).join('')
+ $('needle').style.transform='translateX('+offset(exact)+'px)'
+ say('alt',$('problem').textContent+T(' 串联两段，分别为 3 和 5 ns。刻度 ',' Two series delays of 3 and 5 ns. Tick ')+tick)
+ say('read',T('显示第 '+tick+' 格','Displayed tick '+tick))
+ say('where',T('原位置 ','Before rounding ')+x+' ÷ '+count+(Number(fmt(exact))===exact?' = ':' ≈ ')+fmt(exact))
+ say('local',title+' · '+fmt(loc)+'%  /  '+$('read').textContent)
+ say('math',T('第 1 步的末尾','End of step 1')+'　1000 ÷ '+count+' → '+center)
+ const rounded=center*count/10
+ say('figureText',T('用格数倒推，'+center+' × '+count+' ÷ 1000 = '+fmt(rounded/100)+' 步。', 'Reversing the tick gives '+center+' × '+count+' ÷ 1000 = '+fmt(rounded/100)+(rounded===100?' step.':' steps.')))
+ say('restore',T('只按刻度还原位置','Restore from tick alone'))
+ if(back){
+  const prev=T('原来在第 '+back.side+' 步。','Previously in step '+back.side+'. ')
+  const result=back.x!==x||back.side!==side
+  $('outcome').dataset.mode=result?'diff':'same'
+  say('outcome',prev+T('还原到第 '+side+' 步的 '+fmt(loc)+'%。','Now at '+fmt(loc)+'% of step '+side+'. ')+(result?T('位置或画面变了。','The position or scene changed.'):T('这次两者都没变。','Both happened to match.')))
+ }else{
+  $('outcome').dataset.mode='ready'
+  say('outcome',T('先交替点两个边界按钮。刻度相同，提问和推导不同。再试只保存格数会发生什么。','Switch between the two endpoints. Same tick, different scenes. Then try restoring only the tick.'))
+ }
+ say('reset',T('重新预测','Start over'))
+ say('note',T('无声演示。恢复时假定交界处归下一步。实际播放器还要保存步骤标识、精确位置与作答。','Silent demo. Restoring a boundary selects the next step. Preserve the step ID, exact position and answer in a real player.'))
+}
+render()
+</script>
+</html>

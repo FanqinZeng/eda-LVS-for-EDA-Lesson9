@@ -1,0 +1,18 @@
+{
+  "labels": ["fit", "upper", "lower"],
+  "pairs": [
+    {"from":"fit", "to":"upper"},
+    {"from":"fit", "to":"upper", "same":["upperCount"], "maxChanges":2},
+    {"from":"fit", "to":"lower", "same":["upperCount"], "maxChanges":2}
+  ],
+  "cases": [
+    {"id":"000","input":{"A":0,"B":0,"C":0},"label":"lower","metrics":{"upperCount":0,"upperLoad":0,"lowerLoad":4}},
+    {"id":"001","input":{"A":0,"B":0,"C":1},"label":"lower","metrics":{"upperCount":1,"upperLoad":1,"lowerLoad":3}},
+    {"id":"010","input":{"A":0,"B":1,"C":0},"label":"lower","metrics":{"upperCount":1,"upperLoad":1,"lowerLoad":3}},
+    {"id":"011","input":{"A":0,"B":1,"C":1},"label":"fit","metrics":{"upperCount":2,"upperLoad":2,"lowerLoad":2}},
+    {"id":"100","input":{"A":1,"B":0,"C":0},"label":"fit","metrics":{"upperCount":1,"upperLoad":2,"lowerLoad":2}},
+    {"id":"101","input":{"A":1,"B":0,"C":1},"label":"upper","metrics":{"upperCount":2,"upperLoad":3,"lowerLoad":1}},
+    {"id":"110","input":{"A":1,"B":1,"C":0},"label":"upper","metrics":{"upperCount":2,"upperLoad":3,"lowerLoad":1}},
+    {"id":"111","input":{"A":1,"B":1,"C":1},"label":"upper","metrics":{"upperCount":3,"upperLoad":4,"lowerLoad":0}}
+  ]
+}

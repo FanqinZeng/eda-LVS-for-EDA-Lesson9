@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>两条支路的到达时间</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#182d42;--tone:#086454;--wash:#def2e9;--line:#bdcdd6}
+body{margin:0;background:#f4f7fa;color:var(--ink);font:16px/1.53 system-ui,sans-serif}
+main{max-width:710px;margin:auto;padding:18px clamp(14px,3vw,26px) 40px}
+header,.row,.actions,.choices,label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header strong{letter-spacing:.1em;color:var(--tone);font-size:14px}
+button,summary,input{cursor:pointer;font:inherit}
+button{min-height:44px;padding:7px 14px;color:inherit;background:white;border:1px solid var(--line);border-radius:8px;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+button:hover:enabled{border-color:var(--tone)}
+:focus-visible{outline:3px solid #4165bc;outline-offset:3px}
+button[aria-pressed=true]{background:var(--tone);color:white;border-color:var(--tone)}
+h1{font-size:clamp(23px,4vw,31px);margin:12px 0 6px;line-height:1.25}
+h2{font-size:20px;margin:18px 0 10px}
+p{margin:6px 0 12px}
+figure{background:#fff;margin:12px 0;padding:10px 14px 14px;border:1px solid #d8e2e8;border-radius:13px}
+svg{width:100%;max-height:200px;display:block;margin:0 auto 4px}
+svg text{fill:var(--ink);font:600 21px system-ui;text-anchor:middle}
+.route{stroke:#708597;stroke-width:3;fill:none}
+circle{fill:#eef4f8;stroke:#708597;stroke-width:2}
+.late .route{stroke:var(--tone);stroke-width:6}
+.late circle{fill:var(--wash);stroke:var(--tone);stroke-width:3}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+label{font-size:15px;font-weight:600}
+input{width:0;flex:1;min-width:38px;height:40px;margin:0;accent-color:var(--tone)}
+output{min-width:38px;font-variant-numeric:tabular-nums}
+.choices button{flex:1;white-space:nowrap}
+#drills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#drills button{padding:8px;font-size:15px;text-align:left}
+#drills button[aria-current=true]{background:var(--wash);border-color:var(--tone);color:var(--tone)}
+#drills small{display:block;font-size:13px;font-weight:500}
+#record{font-size:14px;margin-bottom:8px}
+#skip{display:block;padding:6px 0;background:none;border:0;text-decoration:underline;text-underline-offset:.23em;color:var(--tone)}
+#feedback:not(:empty){border-left:4px solid var(--tone);background:var(--wash);padding:10px 14px;margin:12px 0;white-space:pre-line}
+details{border-top:1px solid var(--line);margin-top:6px}
+summary{font-weight:600;line-height:44px}
+#steps{white-space:pre-line;font-variant-numeric:tabular-nums}
+#skip[hidden],.choices[hidden]{display:none}
+@media(max-width:490px){.sliders{grid-template-columns:1fr;gap:0}button{padding:7px 10px}figure{padding:6px 8px}.choices{gap:6px}.choices button{padding-inline:5px}.actions{gap:5px}svg text{font-size:24px}header strong{font-size:12px}}
+</style>
+<main>
+  <header><strong id="topic"></strong><button id="lang"></button></header>
+  <h1 id="title"></h1>
+  <p id="setup"></p>
+  <div class="row">
+    <div class="actions" role="group" id="cases">
+      <button id="case1"></button><button id="case2"></button><button id="case3"></button>
+    </div>
+    <button id="undo"></button>
+  </div>
+  <figure>
+    <svg viewBox="0 0 476 196" role="img" id="diagram">
+      <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 10 5 0 10Z" fill="#354e64"/></marker></defs>
+      <g id="pathA">
+        <path class="route" d="M57 90 142 46H213M263 46H334L419 90" marker-mid="none" marker-end="url(#tip)"/>
+        <path d="M201 40 213 46 201 52Z" fill="#354e64"/>
+        <circle cx="238" cy="46" r="24"/><text x="238" y="53">A</text>
+        <text x="135" y="31">2 ns</text><text id="edgeA" x="341" y="31"/>
+      </g>
+      <g id="pathB">
+        <path class="route" d="M57 106 142 150H213M263 150H334L419 106" marker-end="url(#tip)"/>
+        <path d="M201 144 213 150 201 156Z" fill="#354e64"/>
+        <circle cx="238" cy="150" r="24"/><text x="238" y="157">B</text>
+        <text x="135" y="182">4 ns</text><text id="edgeB" x="341" y="182"/>
+      </g>
+      <circle cx="34" cy="98" r="23"/><text x="34" y="105">S</text>
+      <circle cx="442" cy="98" r="23"/><text x="442" y="105">T</text>
+    </svg>
+    <div class="sliders">
+      <label>A → T<input type="range" min="1" max="6" id="a"><output for="a" id="valA"></output></label>
+      <label>B → T<input type="range" min="1" max="6" id="b"><output for="b" id="valB"></output></label>
+    </div>
+  </figure>
+  <p id="record"></p>
+  <div id="drills" role="group">
+    <button id="last"><span></span><small></small></button>
+    <button id="deadline"><span></span><small></small></button>
+  </div>
+  <h2 id="question" tabindex="-1"></h2>
+  <div class="choices" role="group" aria-labelledby="question" id="choices">
+    <button id="A"></button><button id="B"></button><button id="both"></button>
+  </div>
+  <div class="choices" role="group" aria-labelledby="question" id="limits" hidden>
+    <button id="early"></button><button id="exact"></button><button id="late"></button>
+  </div>
+  <button id="skip"></button>
+  <div id="feedback" role="status" aria-atomic="true"></div>
+  <details id="work"><summary id="summary"></summary><p id="steps"></p></details>
+</main>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const presets = [[5,2],[4,3],[5,3]]
+let state = {a:5, b:2, picked:null}, en = false, dragStart = null
+const past = []
+const tr = (zh, english) => en ? english : zh
+const ns = n => n + ' ns'
+const task = () => state.task ?? 'last'
+const deadline = slack => slack>0?'early':slack<0?'late':'exact'
+
+function solve({a,b}) {
+  const x = 2+a, y = 4+b, arrival = Math.max(x,y)
+  return {x,y,arrival,slack:8-arrival,answer:x===y?'both':x>y?'A':'B'}
+}
+
+function translate() {
+  document.documentElement.lang = tr('zh-CN','en')
+  document.title = tr('两条支路的到达时间','Arrival times on two paths')
+  const words = {
+    topic:tr('时序分析 · 预测练习','TIMING · PREDICTION'),
+    title:tr('哪条支路决定输出时间？','Which path sets the output time?'),
+    setup:tr('信号在 0 ns 从 S 同时出发。T 等两路都到齐就输出，限时 8 ns。切换案例或拖动滑块，改变末段时延。','Both signals leave S at 0 ns. T outputs as soon as both arrive. Its deadline is 8 ns. Choose a case or change either final delay.'),
+    lang:tr('English','中文'), undo:tr('撤销','Undo'),
+    A:tr('只有 A','A only'), B:tr('只有 B','B only'), both:tr('同时到达','Both tie'),
+    early:tr('提前','Early'), exact:tr('刚好','At 8 ns'), late:tr('超时','Late'),
+    skip:tr('跳过，查看推导','Skip and see the reasoning'),
+    summary:tr('逐步推导','Step by step')
+  }
+  for (const [id,text] of Object.entries(words)) $(id).textContent = text
+  $('cases').setAttribute('aria-label',tr('预设时延','Preset delays'))
+  $('drills').setAttribute('aria-label',tr('选择预测题或重答','Choose a prediction or retry'))
+  $('last').firstElementChild.textContent=tr('1 · 最晚的支路','1 · Last path')
+  $('deadline').firstElementChild.textContent=tr('2 · 是否达标','2 · Deadline')
+  presets.forEach((_,i) => $('case'+(i+1)).textContent = tr('例 ','Case ')+(i+1))
+  for(const key of ['a','b']) $(key).setAttribute('aria-label',key.toUpperCase()+' → T '+tr('时延，纳秒','delay in nanoseconds'))
+  // Intentionally change position so translation cannot use a button index as a key.
+  for (const key of (en?['B','both','A']:['A','B','both'])) $('choices').append($(key))
+  for (const key of (en?['late','exact','early']:['early','exact','late'])) $('limits').append($(key))
+}
+
+function render() {
+  const {a,b,picked,marks={}} = state
+  const {x,y,arrival,slack,answer} = solve(state)
+  const reveal = picked !== null
+  const last = task()==='last'
+  const count=Object.values(marks).filter(Boolean).length
+  $('record').textContent=tr('本组答对 '+count+'/2 · 选题即可重新作答','Correct '+count+'/2 · Select a task to retry')
+  for (const id of ['last','deadline']) {
+    $(id).setAttribute('aria-current',String(task()===id))
+    $(id).lastElementChild.textContent=marks[id]===true?tr('✓ 上次答对','✓ Correct'):
+      marks[id]===false?tr('↻ 再试一次','↻ Retry'):tr('未答','Unanswered')
+  }
+  $('question').textContent=last?tr('哪些支路最后到达 T？','Which paths reach T last?'):
+    tr('输出时间与 8 ns 的限时相比如何？','How does the output time compare with 8 ns?')
+  $('choices').hidden=!last
+  $('limits').hidden=last
+  $('undo').disabled = !past.length && !dragStart
+  presets.forEach(([p,q],i) => $('case'+(i+1)).setAttribute('aria-pressed',a===p && b===q))
+  for (const [id,value] of [['A',a],['B',b]]) {
+    $(id.toLowerCase()).value = value
+    $('edge'+id).textContent = $('val'+id).textContent = ns(value)
+    $('path'+id).classList.toggle('late',reveal && (answer===id || answer==='both'))
+  }
+  $('diagram').setAttribute('aria-label','S → A → T: 2 ns + '+ns(a)+'. S → B → T: 4 ns + '+ns(b)+'.')
+  for (const key of ['A','B','both','early','exact','late']) $(key).setAttribute('aria-pressed',picked===key)
+  $('skip').hidden = reveal
+  if (!reveal) {
+    $('feedback').textContent = ''
+    $('steps').textContent = tr('先分别把两段时延相加，再比较两路。作答或跳过后可看完整计算。','Add the two delays on each path and compare. Answer or skip to see the calculations.')
+    return
+  }
+  const result = answer==='both' ? tr('两路同时到达。','The paths tie.') :
+    tr(answer+' 最后到达。',answer+' arrives last.')
+  const status = slack<0 ? tr('超时','Late') : slack===0 ? tr('刚好达标','Exactly on time') : tr('提前','Early')
+  const grade = picked==='skip' ? '' : picked===(last?answer:deadline(slack)) ? tr('答对了。','Correct. ') :
+    !last ? tr('用限时减去较晚的到达时间。','Subtract the later arrival from the deadline. ') :
+    answer==='both' ? tr('还要算上另一条支路。','Include the other path too. ') :
+    picked==='both' ? tr('两路相差 '+ns(Math.abs(x-y))+'。','The arrivals differ by '+ns(Math.abs(x-y))+'. ') :
+    tr('你选的支路先到了，还得等另一条。','Your path arrives first and must wait. ')
+  const effect = answer==='both' ? tr('只缩短一条支路，另一条仍会让 T 等到 '+ns(arrival)+'。','Speed up just one path and T still waits until '+ns(arrival)+'.') :
+    tr('只缩短较早到达的 '+(answer==='A'?'B':'A')+' 支路，T 仍要等到 '+ns(arrival)+'。','Speed up only the earlier path '+(answer==='A'?'B':'A')+' and T still waits until '+ns(arrival)+'.')
+  $('feedback').textContent = grade+(last?result:status)+'\nA = '+ns(x)+' · B = '+ns(y)+'\n'+
+    (last?effect:tr('余量','Slack')+' = 8 − '+arrival+' = '+ns(slack))
+  $('steps').textContent = 'A = 2 + '+a+' = '+ns(x)+'\nB = 4 + '+b+' = '+ns(y)+
+    '\nT = max('+x+', '+y+') = '+ns(arrival)+'\n'+tr('余量','Slack')+' = 8 − '+arrival+' = '+ns(slack)+' · '+status
+}
+
+function newInput(a,b) {
+  const current=task()
+  state={a,b,picked:null}
+  state.task=current
+}
+
+function finishEdit() {
+  if(!dragStart) return
+  if (dragStart.a===state.a && dragStart.b===state.b) state=dragStart
+  else past.push(dragStart)
+  dragStart=null
+  render()
+}
+for (const key of ['a','b']) {
+  $(key).oninput = e => {
+    dragStart ??= state
+    const next = {...state,[key]:Number(e.target.value)}
+    // A range slider can return to its initial value without emitting change.
+    // Restore immediately. Any further movement starts from the same snapshot.
+    if (next.a===dragStart.a && next.b===dragStart.b) {
+      state=dragStart
+      dragStart=null
+      render()
+      return
+    }
+    newInput(next.a,next.b)
+    render()
+  }
+  $(key).onchange = finishEdit
+}
+presets.forEach(([a,b],i) => {
+  $('case'+(i+1)).onclick = () => {
+    finishEdit()
+    if (a===state.a && b===state.b) return
+    past.push(state)
+    newInput(a,b)
+    render()
+  }
+})
+$('undo').onclick = () => {finishEdit();state=past.pop() ?? state;render()}
+$('lang').onclick = () => {en=!en;translate();render()}
+for (const id of ['last','deadline']) {
+  $(id).onclick = () => {
+    finishEdit()
+    state={...state,task:id,picked:null}
+    render()
+    $('question').focus()
+  }
+}
+for (const key of ['A','B','both','early','exact','late','skip']) {
+  $(key).onclick = () => {
+    finishEdit()
+    state={...state,picked:key}
+    if (key!=='skip') {
+      const {answer,slack}=solve(state)
+      state.marks={...state.marks,[task()]:key===(task()==='last'?answer:deadline(slack))}
+    }
+    render()
+    if (key==='skip') { $('work').open=true; $('summary').focus() }
+  }
+}
+translate()
+render()
+</script>
+</html>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "EDA 课程独立验收"
+  short_description: "独立核对算法、配音成片、网页交互和跨语言状态，记录可复现的验收证据"
+  default_prompt: "请使用 $eda-lesson-qa，按课程要求核验案例、成片和网页，检查改动后的续讲时序、回看推导、错题定位与结尾。"

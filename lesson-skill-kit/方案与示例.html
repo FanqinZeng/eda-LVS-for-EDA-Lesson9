@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>教学视频与互动网页的 Skill 设计 · EDA 结课讨论稿</title>
+<style>
+:root{color-scheme:light;--paper:#f6f6f1;--ink:#142e31;--muted:#506667;--green:#006759;--rule:#d1dcd6;--soft:#e2f1e9;--alert:#a33924;--deep:#112e32;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1240px;width:91%;margin:auto}
+button{font:inherit;cursor:pointer;background:transparent;color:inherit;border:1px solid var(--rule);border-radius:8px}
+button:hover{border-color:var(--green)}
+button:focus-visible{outline:3px solid #b57912;outline-offset:3px}
+h1,h2,h3,p,figure,dl,dd{margin:0}
+.top,.brand,.trial-head,.tools,.legend,.selector,.changes,.stats,.foot{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.top{padding:19px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.brand{justify-content:start;font-weight:700;letter-spacing:.05em;gap:10px}
+.brand span{font-weight:500;color:var(--muted);border-left:1px solid var(--rule);padding-left:12px}
+.top button{padding:5px 14px;white-space:nowrap;background:white;font-size:14px}
+header{padding:32px 0 27px}
+h1{font-size:clamp(30px,3.9vw,52px);line-height:1.28;letter-spacing:-.035em}
+header p{font-size:clamp(16px,1.5vw,20px);margin-top:12px;color:var(--muted);max-width:55em}
+h2{font-size:clamp(23px,2.25vw,30px);letter-spacing:-.022em;line-height:1.45}
+.num{font:600 .73em/1 var(--mono);letter-spacing:.03em;margin-right:12px;color:var(--green)}
+.trial-head{margin-bottom:14px}
+.trial-head small{color:var(--muted);font-size:14px}
+.trial{overflow:hidden;background:white;border:1px solid var(--rule);border-radius:16px}
+.split{display:grid;grid-template-columns:1.32fr 1fr}
+figure{background:var(--deep);color:white;display:flex;flex-direction:column;justify-content:center;padding:20px 24px 14px}
+.legend{font-weight:600;font-size:15px;color:#c0e8df;gap:8px;flex-wrap:wrap}
+#layout{display:block;width:100%;height:auto;margin:12px auto 4px;max-width:692px}
+#layout text{font-family:var(--mono);fill:#f5fff9;text-anchor:middle;font-weight:600}
+#layout .coordinate{font-size:18px;fill:#bfd7d6}
+#layout .shape{stroke-width:2.8;stroke:#83e1cf;fill:#235c59}
+#layout .shape.focus{fill:#27635f;stroke:#c7fff1}
+#layout .shape.bad{fill:#783e37;stroke:#ff9f87}
+#layout .dims{font-size:20px;fill:#baf6e9}
+#layout .label{font-size:27px}
+#layout .gap{color:#94e2d1}
+#layout .gap.bad{color:#ffab95}
+#layout .gap text{font-size:21px;fill:currentColor}
+#layout .gap path{stroke:currentColor;stroke-width:2.6;fill:none}
+figcaption{font-size:14px;color:#d8efeb;line-height:1.6}
+.control{padding:clamp(19px,2.25vw,32px);align-self:center}
+.prompt{font-size:17px;font-weight:650}
+.tools{margin:15px 0 16px;flex-wrap:wrap;gap:9px;font-weight:550}
+.selector{gap:8px;flex:auto}
+.selector button{font:600 19px/1.2 var(--mono);padding:10px 16px;flex:auto;background:#f5f7f3}
+.selector button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+.stats{padding-top:12px;border-top:1px solid var(--rule);font-size:15px;color:var(--muted);gap:8px}
+.stats b{font-size:20px;color:var(--ink)}
+#current{font-size:16px;font-weight:650;color:var(--alert);min-height:1.8em;margin-top:4px}
+.changes{justify-content:flex-start;flex-wrap:wrap;gap:5px 22px;font-size:15px;color:var(--muted)}
+.changes b{font-weight:650;color:var(--green)}
+.changes span:last-child b{color:var(--alert)}
+.explain{padding-left:14px;border-left:3px solid var(--green);margin-top:16px;font-size:16px;min-height:3.3em}
+.explain strong{color:var(--green);margin-right:8px}
+.routes{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--rule);background:#fcfdf9}
+.routes p{padding:17px 24px;font-size:16px}
+.routes p+p{border-left:1px solid var(--rule)}
+.routes strong{display:block;color:var(--green);margin-bottom:3px}
+.section{margin-top:38px}
+.section>p{margin:9px 0 16px;color:var(--muted)}
+table{width:100%;border-spacing:0;border-collapse:separate;table-layout:fixed;border-radius:12px;overflow:hidden;border:1px solid var(--rule);text-align:left;background:white}
+th,td{padding:14px 16px;vertical-align:top;font-size:16px;line-height:1.55;font-weight:450;overflow-wrap:anywhere}
+thead th{font-size:15px;background:var(--deep);font-weight:650;color:white}
+tbody th,tbody td{border-top:1px solid var(--rule)}
+tbody th{font-weight:700}
+tbody tr:first-child>*{border-top:none;background:var(--soft)}
+tbody tr:nth-child(odd):not(:first-child)>*{background:#f9fbf8}
+code{font-family:var(--mono);color:var(--green);font-size:.86em}
+tbody th code{display:block;font-size:13px;margin-top:3px;font-weight:550}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:2px solid var(--green);margin-top:17px}
+.flow div{padding:18px 18px 15px 0}
+.flow div+div{padding-left:20px;border-left:1px solid var(--rule)}
+dt{font-size:18px;font-weight:650}
+dt code{font-size:14px;margin-left:6px}
+dd{margin-top:6px;font-size:16px}
+.foot{margin:15px 0 38px;border-top:1px solid var(--rule);padding-top:15px;color:var(--muted);font-size:15px}
+.print-only{display:none}
+@media screen and (max-width:980px){
+ .split{grid-template-columns:1.1fr 1fr}
+ figure{padding:14px}
+ .control{padding:17px}
+ .tools{margin:10px 0}
+ .selector button{padding:10px}
+ th,td{padding:11px;font-size:15px}
+ tbody th code{font-size:12px}
+ dt code{display:block;margin-left:0}
+}
+@media screen and (max-width:800px){
+ .split,.routes,.flow{grid-template-columns:1fr}
+ .routes p{padding:14px 17px}
+ .routes p+p,.flow div+div{border-left:none;border-top:1px solid var(--rule)}
+ .flow div,.flow div+div{padding:12px 0}
+ dt code{display:inline;margin-left:6px}
+ .wrap{width:92%}
+ header{padding:23px 0}
+ .trial-head{align-items:flex-start;gap:4px;flex-direction:column}
+ .trial-head small{padding-left:2px}
+ .explain{min-height:0}
+ .section{margin-top:26px}
+ table,tbody,tbody tr,tbody th,tbody td{display:block}
+ thead,colgroup{display:none}
+ tbody tr+tr{border-top:1px solid var(--rule)}
+ tbody th,tbody td{border-top:none;padding:4px 16px}
+ tbody th{font-size:17px;padding-top:14px}
+ tbody th code{display:inline-block;font-size:12px;margin:0 0 0 10px}
+ tbody td{display:grid;grid-template-columns:4em 1fr;gap:6px}
+ tbody td::before{content:attr(data-label);font-size:14px;color:var(--green);font-weight:600}
+ tbody td:last-child{padding-bottom:14px}
+ .legend,figcaption{font-size:13px}
+ .tools,.prompt{font-size:16px}
+ .selector{min-width:150px}
+ .stats{font-size:14px}
+ .stats b{font-size:18px}
+ #current{font-size:15px}
+}
+@media screen and (max-width:480px){
+ .top{padding:12px 0;gap:4px}
+ .brand{font-size:13px;gap:6px;letter-spacing:0}
+ .brand span{font-size:12px;padding-left:6px}
+ .top button{padding:5px 8px;font-size:13px}
+ h1{font-size:clamp(20px,6.6vw,28px);text-wrap:balance}
+ .num{font-size:15px;margin-right:6px}
+ h2{font-size:21px}
+ figure{padding:14px 10px}
+ #layout{margin:9px 0}
+ #layout .coordinate{font-size:22px}
+ #layout .gap text{font-size:24px}
+ .control{padding:15px}
+}
+@media print{
+ @page{size:A4 portrait;margin:11mm 12mm}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ body{background:white;font:9.5pt/1.42 "PingFang SC","Microsoft YaHei",sans-serif}
+ .wrap{width:100%;max-width:none}
+ .top{font-size:9pt;padding:0 0 5px}
+ .brand svg{width:22px;height:22px}
+ .top button,.control,.trial-head small{display:none}
+ .foot{font-size:9pt;line-height:1.55;margin:12px 0 0;padding:9px 10px;background:var(--soft);border:0;border-radius:6px;color:var(--ink)}
+ .foot strong{color:var(--green)}
+ .flow dt code{font-size:8pt}
+ td{font-weight:400}
+ header{padding:9px 0 12px}
+ h1{font-size:19pt}
+ h2{font-size:13pt}
+ header p,.section>p{margin-top:4px;font-size:9pt}
+ .trial-head{margin-bottom:6px}
+ .trial{border-radius:7px}
+ .split{grid-template-columns:1.02fr 1fr}
+ figure{padding:7px 9px}
+ #layout{margin:2px 0}
+ .legend,figcaption{font-size:8pt}
+ .print-only{display:block;padding:9px 10px;align-self:center;font-size:9pt}
+ .print-only p{margin:4px 0}
+ .print-only h3{font-size:10pt}
+ .routes p{font-size:8.8pt;padding:6px 10px;line-height:1.42}
+ .routes strong{display:inline;margin-right:6px}
+ .section{margin-top:13px}
+ .section>p{margin-bottom:7px}
+ table{border-radius:6px}
+ th,td,thead th{padding:6px 7px;font-size:8.8pt;line-height:1.4}
+ tbody th code{margin:1px 0 0;font-size:7.5pt}
+ tr,.trial,.flow{break-inside:avoid}
+ .flow{margin-top:6px}
+ .flow div,.flow div+div{padding:6px 8px 0}
+ .flow div:first-child{padding-left:0}
+ dt{font-size:9.5pt}
+ dd{font-size:8.7pt;margin-top:2px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="top">
+ <div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#006759"/><path d="M6 21H15V11H26M10 7V15H22V25" stroke="#bcecdf" stroke-width="2"/><path d="M10 7V15H22V25" stroke="white" stroke-width="2"/><circle cx="10" cy="7" r="2.2" fill="#f7d481"/><circle cx="22" cy="25" r="2.2" fill="#f7d481"/></svg>EDA 课程制作<span>结课讨论稿</span></div>
+ <button id="print" type="button">打印 / PDF</button>
+</div>
+<header>
+ <h1>教学视频与互动网页的 Skill 设计</h1>
+ <p>总控 Skill 统一学习目标、算例和验收标准。六个专项 Skill 可独立调用，也可组合成一门课。</p>
+</header>
+<section aria-labelledby="demo-heading">
+ <div class="trial-head"><h2 id="demo-heading"><span class="num">01</span>只看违规总数，能判断修好了吗？</h2><small>模式匹配 · 可操作示意 · 无配音</small></div>
+ <div class="trial">
+  <div class="split">
+   <figure>
+    <div class="legend"><span>M1 · 三个矩形</span><span>短边 ≥ 3　水平间距 ≥ 2</span></div>
+    <svg id="layout" viewBox="0 0 636 287" role="img" aria-labelledby="diagramTitle diagramDesc">
+     <title id="diagramTitle">同层矩形的短边与水平间距检查</title>
+     <desc id="diagramDesc">B 的左边界为 11。A 与 B 的间距为 1，B 与 D 的间距为 3。D 的短边为 1。</desc>
+     <defs><pattern id="grid" x="12" y="4" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M0 28V0H28" stroke="#3a575a" fill="none" stroke-width="1.3"/></pattern></defs>
+     <rect x="12" y="4" width="616" height="252" fill="url(#grid)"/>
+     <path d="M12 256H628" stroke="#7a9596" stroke-width="1.5"/>
+     <g class="coordinate"><text class="coordinate" x="68" y="280">2</text><text class="coordinate" x="292" y="280">10</text><text class="coordinate" x="516" y="280">18</text><text class="coordinate" x="618" y="280">x</text></g>
+     <g><rect class="shape" x="68" y="88" width="224" height="112" rx="5"/><text class="label" x="180" y="137">A</text><text class="dims" x="180" y="169">8 × 4</text></g>
+     <g id="metalB" transform="translate(320 116)"><rect class="shape focus" width="112" height="84" rx="5"/><text class="label" x="56" y="36">B</text><text class="dims" x="56" y="65">4 × 3</text></g>
+     <g><rect class="shape bad" x="516" y="32" width="28" height="168" rx="4"/><text class="label" x="530" y="119">D</text><path d="M544 60H593" stroke="#ffab95" stroke-width="2"/><text x="588" y="50" style="fill:#ffab95;font-size:22px">1 × 6</text></g>
+     <g id="leftGap" class="gap bad"><path d="M292 205v16M320 205v16M292 213H320"/><text x="306" y="246">1 &lt; 2</text></g>
+     <g id="rightGap" class="gap"><path d="M432 205v16M516 205v16M432 213H516"/><text x="474" y="246">3 ≥ 2</text></g>
+    </svg>
+    <figcaption>三个矩形的底边都在 y = 2。横向移动 B 时，只改变左右间距，D 的短边始终只有 1 格。</figcaption>
+   </figure>
+   <div class="control">
+    <p class="prompt">先猜一猜。B 从 11 移到 13，总数变吗？</p>
+    <div class="tools"><span id="selectorName">B 的左边界 x</span>
+     <div class="selector" role="group" aria-labelledby="selectorName">
+      <button type="button" data-x="11" aria-pressed="true">11</button>
+      <button type="button" data-x="12" aria-pressed="false">12</button>
+      <button type="button" data-x="13" aria-pressed="false">13</button>
+     </div>
+    </div>
+    <div aria-live="polite" aria-atomic="true">
+     <div class="stats"><b id="total">当前违规 2 条</b><span>与 x = 11 的原例比较</span></div>
+     <div id="current">D 短边 1 &lt; 3　A–B 间距 1 &lt; 2</div>
+     <div class="changes"><span>消除 <b id="gone">无</b></span><span>新增 <b id="added">无</b></span></div>
+     <p class="explain"><strong>讲解</strong><span id="narration">A 和 B 之间只留了 1 格。试着把 B 右移两格，同时留意它与 D 的间距。</span></p>
+    </div>
+   </div>
+   <div class="print-only">
+    <h3>把 B 从 11 移到 13，违规总数会变吗？</h3>
+    <p>图中所选 x = <span id="printX">11</span>。以下按左、右顺序列出两侧间距。</p>
+    <p><strong>x = 11</strong>　间距 1、3。D 和 A–B 违规，共 2 条。</p>
+    <p><strong>x = 12</strong>　间距 2、2。只剩 D 违规，共 1 条。</p>
+    <p><strong>x = 13</strong>　间距 3、1。D 和 B–D 违规，共 2 条。</p>
+    <p>总数相同，违规对象却已改变。验收要核对每条记录的类型、图层和图形编号。</p>
+   </div>
+  </div>
+  <div class="routes">
+   <p><strong>固定视频</strong>按原例依次演示 11、12、13。揭晓前留出预测时间，用两侧间距解释每一次变化。</p>
+   <p><strong>互动网页</strong>学生可以直接从 11 跳到 13。后续动画、字幕与讲解沿用新的输入，直到学生主动重置。</p>
+  </div>
+ </div>
+</section>
+<section aria-labelledby="skills-heading" class="section">
+ <h2 id="skills-heading"><span class="num">02</span>每个 Skill 交付什么，怎样判断合格？</h2>
+ <p>用一节课串起完整流程。只做视频时，给视频 Skill 提供核对过的算例和步骤即可。六分钟、双语和独立成片都是可选规格。</p>
+ <table aria-labelledby="skills-heading">
+  <colgroup><col style="width:23%"><col style="width:21%"><col style="width:24%"><col style="width:32%"></colgroup>
+  <thead><tr><th scope="col">职责与调用名</th><th scope="col">输入</th><th scope="col">交付物</th><th scope="col">可观察的成功条件</th></tr></thead>
+  <tbody>
+   <tr><th scope="row">总控 · 课程设计<code>eda-course-studio</code></th><td data-label="输入">教材、学生基础、教学目标、交付要求</td><td data-label="交付物">课程任务单、共用算例、分工及验收标准</td><td data-label="验收">每个学习目标都能对应到一个学生动作和一个可检查的结果。</td></tr>
+   <tr><th scope="row">算法建模<code>eda-algorithm-model</code></th><td data-label="输入">规则定义、单位、边界条件、样例</td><td data-label="交付物">可执行算法、逐步计算记录和反例</td><td data-label="验收">手算与程序结果相符。间距等于下限时通过，小于下限才标记。</td></tr>
+   <tr><th scope="row">视频制作<code>eda-lesson-video</code></th><td data-label="输入">学习目标、算法步骤、语言与时长要求</td><td data-label="交付物">分镜、配音、字幕、章节与成片</td><td data-label="验收">讲到右侧间距变成 1 时，画面同步标出 B–D。跳转章节后声音和画面仍对齐。</td></tr>
+   <tr><th scope="row">网页结构与视觉<code>eda-lesson-web</code></th><td data-label="输入">章节、图形、媒体、设备与语言要求</td><td data-label="交付物">学习路径、播放器、图例与响应式页面</td><td data-label="验收">手机和投影上都能读数。切换语言后仍处于同一场景，保留选中项和进度。</td></tr>
+   <tr><th scope="row">交互与动态续讲<code>eda-interactive-lab</code></th><td data-label="输入">当前画面、可编辑输入、算法与讲解规则</td><td data-label="交付物">直接操作、重算、差异说明、后续动画与旁白</td><td data-label="验收">播放中把 B 移到 13，跳到结尾仍能看到 B–D，旁白不再讲旧例的 A–B 违规。</td></tr>
+   <tr><th scope="row">练习与反馈<code>eda-lesson-practice</code></th><td data-label="输入">常见误解、约束、可判断的作答目标</td><td data-label="交付物">预测题、独立操作题、分步提示与解析</td><td data-label="验收">更换初始坐标后，学生仍能求出合法位置，并解释为什么还要加宽 D。</td></tr>
+   <tr><th scope="row">独立验收<code>eda-lesson-qa</code></th><td data-label="输入">成片、网页、独立计算的预期结果</td><td data-label="交付物">测试步骤、实际结果、缺陷与复测记录</td><td data-label="验收">即使违规总数相同，也能检出错标的图形对。记录未覆盖的设备和语种。</td></tr>
+  </tbody>
+ </table>
+</section>
+<section class="section" aria-labelledby="shared-heading">
+ <h2 id="shared-heading"><span class="num">03</span>视频和网页怎样共用同一份计算？</h2>
+ <dl class="flow">
+  <div><dt>算例 <code>caseId</code></dt><dd>保存原始几何、对象编号与规则。学生每次修改都生成新版本，保留原例用于比较。</dd></div>
+  <div><dt>计算步骤 <code>eventId</code></dt><dd>记录每步的输入、判断和结果。视频渲染默认步骤，互动页从修改点重算后续步骤。</dd></div>
+  <div><dt>语义场景 <code>sceneId</code></dt><dd>用“检查右侧间距”关联画面、字幕、语音和测验。换语言仍定位在这一步，时长按实际配音计算。</dd></div>
+ </dl>
+</section>
+<div class="foot"><div><strong>单独调用视频 Skill</strong>　<code>$eda-lesson-video</code> 请把上面的案例写成 30 秒中文分镜。先让学生预测，再同步标出两侧间距，最后解释总数相同的两次检查有什么区别。</div></div>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+const widthLimit=3, gapLimit=2;
+const shapes=x=>[
+ {id:'A',x:2,y:2,w:8,h:4},{id:'B',x,y:2,w:4,h:3},{id:'D',x:18,y:2,w:1,h:6}
+];
+function inspect(x){
+ const all=shapes(x),markers=new Map(),gaps={};
+ for(const a of all){
+  const side=Math.min(a.w,a.h);
+  if(side<widthLimit)markers.set('M1/width/'+a.id,a.id+' 短边 '+side+' < '+widthLimit);
+ }
+ for(let i=0;i<all.length;i++)for(const b of all.slice(i+1)){
+  const a=all[i],name=a.id+'–'+b.id;
+  if(Math.min(a.y+a.h,b.y+b.h)<=Math.max(a.y,b.y))continue;
+  const gap=Math.max(0,b.x-a.x-a.w,a.x-b.x-b.w);
+  gaps[name]=gap;
+  if(gap<gapLimit)markers.set('M1/gap/'+name,name+' 间距 '+gap+' < '+gapLimit);
+ }
+ return {all,markers,gaps};
+}
+const original=inspect(11);
+function difference(from,to){
+ return [...from.keys()].filter(key=>!to.has(key)).map(key=>key.split('/').pop()).join('、')||'无';
+}
+const u=x=>12+28*x;
+function showGap(id,start,end,gap){
+ const g=byId(id),l=u(start),r=u(end),bad=gap<gapLimit,label=g.querySelector('text');
+ g.classList.toggle('bad',bad);
+ g.querySelector('path').setAttribute('d','M'+l+' 205v16M'+r+' 205v16M'+l+' 213H'+r);
+ label.setAttribute('x',(l+r)/2);
+ label.textContent=gap+(bad?' < ':' ≥ ')+gapLimit;
+}
+function show(x){
+ const {all,markers,gaps}=inspect(x),[a,b,d]=all,left=gaps['A–B'],right=gaps['B–D'];
+ document.querySelectorAll('[data-x]').forEach(el=>el.setAttribute('aria-pressed',Number(el.dataset.x)===x));
+ byId('metalB').setAttribute('transform','translate('+u(b.x)+' 116)');
+ showGap('leftGap',a.x+a.w,b.x,left);
+ showGap('rightGap',b.x+b.w,d.x,right);
+ byId('total').textContent='当前违规 '+markers.size+' 条';
+ byId('current').textContent=[...markers.values()].join('　');
+ byId('gone').textContent=difference(original.markers,markers);
+ byId('added').textContent=difference(markers,original.markers);
+ byId('printX').textContent=x;
+ byId('diagramDesc').textContent='B 的左边界为 '+x+'。A 与 B 的间距为 '+left+'，B 与 D 的间距为 '+right+'。D 的短边为 1。';
+ byId('narration').textContent=left<gapLimit?
+  'A 和 B 之间只留了 '+left+' 格。试着把 B 右移两格，同时留意它与 D 的间距。':
+  right<gapLimit?'总数仍是 '+markers.size+' 条。A–B 已达标，但 B–D 只剩 '+right+' 格，违规的图形对换了。':
+  '左右各留 '+left+' 格，刚好达标。D 仍然太窄，移动 B 无法修好它。';
+}
+document.querySelectorAll('[data-x]').forEach(el=>el.addEventListener('click',()=>show(Number(el.dataset.x))));
+byId('print').addEventListener('click',()=>window.print());
+show(11);
+</script>
+</body>
+</html>

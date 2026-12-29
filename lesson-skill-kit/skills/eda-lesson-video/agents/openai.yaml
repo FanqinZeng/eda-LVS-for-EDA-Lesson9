@@ -1,0 +1,4 @@
+interface:
+  display_name: "EDA 教学视频制作"
+  short_description: "制作配音算法动画和字幕，解码核对每句旁白及关键画面"
+  default_prompt: "请使用 $eda-lesson-video，依据课程资料与算法步骤制作配音教学动画，先让学生预测，再揭示依据。核验成片中旁白和画面是否同时指向正确对象。"

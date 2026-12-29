@@ -1,0 +1,4 @@
+interface:
+  display_name: "EDA 课程设计与统筹"
+  short_description: "把教材和学习目标拆成可协作的算法、视频、网页与实验任务，组织整课验收"
+  default_prompt: "请使用 $eda-course-studio，根据本次教材设计一节由简到难的 EDA 课，先给出学习目标、关键反例及各专项的交接要求。"

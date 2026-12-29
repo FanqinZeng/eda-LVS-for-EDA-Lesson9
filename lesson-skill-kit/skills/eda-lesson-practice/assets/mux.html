@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二选一</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f6f4;color:#162f3e;font:16px/1.52 system-ui,sans-serif}
+main{max-width:800px;padding:clamp(12px,3vw,24px);margin:auto}
+header,.line,nav,.choices{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header,.line{justify-content:space-between}
+h1{font-size:clamp(22px,5vw,30px);margin:.25em 0}
+h2{font-size:18px;margin:0}
+button{font:inherit;font-weight:600;min-height:42px;border:1px solid #adbfbe;background:white;border-radius:9px;padding:6px 11px;color:inherit;cursor:pointer}
+button:hover:enabled{border-color:#188578}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,[tabindex]:focus-visible,summary:focus-visible{outline:3px solid #de802a;outline-offset:2px}
+small,#intro{color:#345568}
+p{margin:.65em 0}
+.circuit{background:#132e3d;color:white;padding:16px;border-radius:18px}
+svg{max-height:180px;display:block;margin:auto;width:100%;font-weight:600;font-size:19px;fill:white}
+.inputs{display:flex;justify-content:center;gap:8px}
+.inputs button{color:#112f3c;background:#b8f2e4;border:none;min-width:26%;padding-inline:3px}
+#values{margin:12px 0 0;text-align:center;color:#ffdc88}
+nav{margin:.7em 0}
+nav button{font-size:15px}
+button[aria-current=true],button[aria-pressed=true]{background:#065e55;color:white}
+.choices button{min-width:70px}
+.card{border:1px solid #d7e2e1;border-radius:15px;background:white;padding:16px}
+#feedback{color:#055a55;font-weight:650}
+#notes{padding-top:12px;border-top:1px solid #d7e2e1}
+summary{cursor:pointer}
+.line{margin-top:14px}
+.action{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<main>
+<header><h1 id="heading"></h1><button id="lang"></button></header>
+<p id="intro"></p>
+<section class="circuit">
+<svg viewBox="0 0 340 167" aria-hidden="true">
+<path d="M92 40H140M92 98H140M222 69H263M181 110V147" fill="none" stroke="#84ddc8" stroke-width="3"/>
+<path d="M140 10L222 33V105L140 128Z" fill="#21485c" stroke="#b5e3dc" stroke-width="2"/>
+<text x="150" y="47">0</text><text x="150" y="105">1</text>
+<text id="in0" x="11" y="47"></text><text id="in1" x="11" y="105"></text>
+<text id="sel" x="194" y="154"></text>
+<text x="268" y="76" fill="#ffdc88" id="out"></text>
+</svg>
+<div class="inputs"><button id="d0"></button><button id="d1"></button><button id="s"></button></div>
+<p id="values"></p>
+</section>
+<div class="line"><strong id="score" role="status"></strong><div class="action"><button id="undo"></button><button id="reset"></button></div></div>
+<nav id="menu"></nav>
+<section class="card">
+<h2 tabindex="-1" id="ask"></h2>
+<p id="caption"></p>
+<div id="options" class="choices"></div>
+<p id="feedback" role="status"></p>
+<details id="notes" open><summary id="summary"></summary><p id="script"></p></details>
+<div class="line"><button id="retry"></button><button id="next"></button></div>
+</section>
+<p><small id="foot"></small></p>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const set=(id,str)=>$(id).textContent=str
+const empty=()=>({d0:0,d1:1,s:0,edited:false,id:'wire',pick:null,marks:{}})
+const historyStack=[]
+let state=empty(),en=false
+const t=(a,b)=>en?b:a
+const route=()=>state.edited?['wire','flip','value']:['wire','value']
+function enter(id){
+ state={...state,id,pick:null}
+ render()
+ $('ask').focus()
+}
+function button(root,id,title,fn){
+ const b=document.createElement('button')
+ b.textContent=title;b.dataset.key=id;b.onclick=fn
+ root.append(b)
+ return b
+}
+function render(){
+ const {d0,d1,s,id,pick,marks}=state
+ const tasks=route(),known=pick!==null
+ const port=id==='flip'?1-s:s
+ const target=id==='wire'?port:port?d1:d0
+ const correct=target===pick
+ const labels={wire:t('选哪路','Input'),flip:t('翻转 S','Flip S'),value:t('当前输出','Output')}
+ const asks={wire:t('当前接通哪一路？','Which input is selected now?'),
+   flip:t('只在心里翻转 S，输出会是多少？','If only S flipped, what would Y be?'),
+   value:t('按当前的 S，输出是多少？','With the actual S, what is Y?')}
+ const rule=t('S 为 0 时选 D0，为 1 时选 D1。','S selects D0 at 0 and D1 at 1.')
+ const why='S = '+port+t('，选中 ',' selects ')+'D'+port
+ const proof=(id==='flip'?t('假设 ','Suppose '):t('当前 ','Now '))+why+
+ (id==='wire'?'':t('，得到 ','. This gives ')+'Y = '+target)+t('。','.')
+ document.documentElement.lang=en?'en':'zh-CN'
+ document.title=t('二选一数据选择器','2-to-1 multiplexer')
+ set('heading',document.title)
+ set('lang',t('English','中文'))
+ set('intro',rule+t(' 点任一输入改值，原有两题之间会多一道假设题。',' Toggle a bit to insert a what-if question between the two original questions.'))
+ set('in0','D0 = '+d0);set('in1','D1 = '+d1);set('sel','S = '+s)
+ set('out','Y = '+(known&&id==='value'?target:'?'))
+ for(const k of ['d0','d1','s']){
+   set(k,k.toUpperCase()+' · '+state[k])
+   $(k).setAttribute('aria-label',t('翻转 ','Toggle ')+k.toUpperCase()+t('，当前 ', ', now ')+state[k])
+ }
+ set('values',t('实接输入','Actual inputs')+'    D0 = '+d0+'   D1 = '+d1+'   S = '+s)
+ set('score',t('已答对 ','Correct ')+tasks.filter(k=>marks[k]).length+' / '+tasks.length)
+ set('undo',t('撤销改值','Undo edit'));$('undo').disabled=!historyStack.length
+ set('reset',t('恢复原例','Reset'))
+ $('menu').replaceChildren()
+ for(const k of tasks){
+   const prefix=k in marks?(marks[k]?'✓ ':'↻ '):''
+   const b=button($('menu'),k,prefix+labels[k],()=>enter(k))
+   b.setAttribute('aria-current',k===id)
+ }
+ set('ask',asks[id])
+ set('caption',id==='flip'?t('实际接线保持不动。','Keep the actual inputs unchanged.'):rule)
+ $('options').replaceChildren()
+ for(const bit of [0,1]){
+   const b=button($('options'),bit,(id==='wire'?'D':'')+bit,()=>{
+     state={...state,pick:bit,marks:{...marks,[id]:bit===target}}
+     render()
+     $('options').children[bit].focus()
+   })
+   b.setAttribute('aria-pressed',bit===pick)
+ }
+ set('feedback',known?(correct?t('答对了。','Correct. '):t('再看选择端。','Check the select bit. '))+proof:'')
+ set('summary',t('讲稿','Transcript'))
+ set('script',known?proof:asks[id]+' '+rule)
+ set('retry',t('重答','Retry'))
+ const end=id===tasks.at(-1)
+ set('next',end?t('回到首题','First question'):known?t('下一题','Next'):t('跳过','Skip'))
+ set('foot',t('无声练习。每题按最近一次提交计分。重答或跳过保留成绩，改值后重新计分。','Silent exercise. Latest submission counts. Retry and skip keep the score. Editing starts a new score.'))
+}
+for(const k of ['d0','d1','s'])$(k).onclick=()=>{
+ historyStack.push(state)
+ state={...state,[k]:1-state[k],edited:true,pick:null,marks:{}}
+ render()
+}
+$('undo').onclick=()=>{state=historyStack.pop();render()}
+$('lang').onclick=()=>{en=!en;render()}
+$('retry').onclick=()=>enter(state.id)
+$('next').onclick=()=>{const ids=route();enter(ids[(ids.indexOf(state.id)+1)%ids.length])}
+$('reset').onclick=()=>{historyStack.length=0;state=empty();render()}
+render()
+</script>
+</html>

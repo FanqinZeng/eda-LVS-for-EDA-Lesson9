@@ -1,0 +1,4 @@
+interface:
+  display_name: "EDA 算法建模与步骤记录"
+  short_description: "将规则与伪代码实现成可复算的步骤记录，让视频、实验和练习共享事实"
+  default_prompt: "请使用 $eda-algorithm-model，为给定算法构造能手算的基准例、边界例和反例，输出可重放的计算步骤。"

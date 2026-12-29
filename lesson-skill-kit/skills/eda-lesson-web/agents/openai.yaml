@@ -1,0 +1,4 @@
+interface:
+  display_name: "EDA 课程网页设计"
+  short_description: "组织教学网页的导航、画面、计算过程与反馈，兼顾手机、键盘与双语学习"
+  default_prompt: "请使用 $eda-lesson-web，把本课讲解、互动演示和练习组织成便于自学的网页，保留当前案例和语言。"

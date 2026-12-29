@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>时序练习 · 两条路径</title>
+<style>
+:root{font:16px/1.54 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#172e3b;background:#f1f4f3;--teal:#036153;--rule:#d7e1df;--light:#d9f5ec}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body,h1,h2,h3,p{margin:0}
+main{max-width:1030px;padding:27px 26px 36px;margin:auto}
+header,.bar,.actions,.meter,.pairs{display:flex;align-items:center;gap:10px}
+header,.bar,.pairs{justify-content:space-between}
+header{margin-bottom:24px}
+.kicker{color:var(--teal);font-weight:750;letter-spacing:.06em;font-size:.85rem}
+h1{font-size:clamp(1.6rem,4vw,2.25rem);line-height:1.19;margin:7px 0;letter-spacing:-.03em}
+h2{font-size:1.13rem}h3{font-size:1rem}
+#brief,.muted,footer{color:#4e626b}
+button,input{font:inherit;cursor:pointer}
+button{background:#fff;border:1px solid #b8ccca;color:#193c44;font-weight:650;border-radius:9px;padding:8px 13px;min-height:42px}
+button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover{background:#e0f3ef}
+button.primary{background:var(--teal);color:#fff;border-color:transparent}
+button.primary:hover:not(:disabled){background:#084641}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #df8400;outline-offset:2px}
+#lang{white-space:nowrap;align-self:flex-start}
+.layout{display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:16px;align-items:start}
+figure{margin:0;background:#102838;color:white;border-radius:17px;overflow:hidden}
+figure .bar{padding:17px 5% 4px}
+#limit{color:#fcdb87;font-weight:700}
+#where{font-weight:700}
+svg{display:block;width:100%;height:auto;font-family:inherit}
+path.route{stroke:#8fdac6;stroke-width:4;fill:none}
+path.flow{stroke:white;stroke-width:4;fill:none;stroke-dasharray:8 25;animation:run 1.6s linear infinite}
+@keyframes run{to{stroke-dashoffset:-66}}
+@media(prefers-reduced-motion:reduce){path.flow{animation:none;stroke-dasharray:none;stroke-width:1}}
+.late .route{stroke:#ffb173}
+.node{fill:#d7fff5;stroke:#95dbca}
+.late .node{fill:#ffe0c7;stroke:#ffb173}
+svg text{fill:#d7eaee;font-size:21px;text-anchor:middle;font-weight:600}
+svg .number{fill:#153140;font-size:24px;font-weight:750}
+svg .time{font-variant-numeric:tabular-nums;font-weight:750}
+.late .time{fill:#ffb173}
+figcaption{padding:12px 5% 15px;border-top:1px solid #335467;color:#cae0e5;font-size:.94rem}
+.card{padding:20px;border:1px solid var(--rule);background:#fff;border-radius:17px;min-width:0}
+.card p{margin-top:7px}
+.actions{margin-top:15px;flex-wrap:wrap;gap:8px}
+#answers{display:grid;gap:7px}
+#answers button{text-align:left;font-weight:600}
+#answers button[aria-pressed=true]{color:#015446;background:#e1f6ef;border-color:var(--teal)}
+#decision{font-size:1.06rem;font-weight:700}
+.feedback{padding:10px 12px;color:#144940;background:#e9f7f1;border-radius:8px}
+.meter{gap:13px;margin-top:12px}
+.meter label{font-weight:750;min-width:1em}
+.meter input{min-width:0;flex:1;accent-color:#067461;height:34px;margin:0}
+output,.numbers,td{font-variant-numeric:tabular-nums}
+output{font-weight:750;width:2em;text-align:center;background:var(--light);padding:2px;border-radius:6px}
+.meter button{padding:5px;width:40px;min-height:40px;font-size:1.15rem}
+#edits{padding:13px 0 10px;margin-top:14px;border-top:1px solid var(--rule)}
+#rows{display:flex;flex-wrap:wrap;gap:7px;font-size:.93rem;line-height:1.4;margin-top:8px}
+#rows b{padding:4px 7px;border-radius:5px;background:#fff2d7;color:#583b06}
+#tools button{font-size:.91rem;padding:6px 9px}
+#entry{font-size:.92rem;color:var(--teal);font-weight:650}
+#evidence{margin-top:16px}
+table{width:100%;border-collapse:collapse;margin-top:8px;line-height:1.4;font-size:.93rem}
+td,th{text-align:center;padding:8px 3px;border-bottom:1px solid var(--rule)}
+th:first-child{text-align:left}
+td.new{background:#fff3da;color:#573006;font-weight:720}
+td.late{color:#8b3b06;font-weight:750}
+#evidence td{font-size:1rem}
+#explain{font-weight:600;line-height:1.65}
+#depth{font-size:.91rem}
+footer{margin:17px 0 0;font-size:.87rem}
+@media(max-width:770px){main{padding:17px 12px}.layout{grid-template-columns:1fr;gap:12px}.card{padding:15px}figure{max-width:530px;margin:auto}header{margin-bottom:14px}.meter{gap:10px}#evidence{margin-top:12px}}
+@media(max-width:390px){.card{padding:12px}button{padding:7px 10px}main{padding-inline:10px}#brief{font-size:.91rem}#lang{font-size:.87rem}.bar{font-size:.92rem}.actions{gap:6px}.meter{gap:7px}h1{font-size:1.42rem}#evidence td{font-size:.92rem}}
+</style>
+</head>
+<body><main>
+<header><div><div class="kicker" id="course"></div><h1 id="title"></h1><p id="brief"></p></div><button id="lang"></button></header>
+<div class="layout">
+<div>
+<figure>
+ <div class="bar"><span id="where"></span><span id="limit"></span></div>
+ <svg viewBox="0 0 470 224" role="img" aria-labelledby="diagram">
+  <title id="diagram"></title>
+  <defs><pattern id="grid" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#537280" opacity=".44"/></pattern></defs>
+  <rect x="8" y="8" width="454" height="208" fill="url(#grid)"/>
+  <path class="route" d="M32 112H171"/><path class="flow" d="M32 112H171"/>
+  <circle cx="29" cy="112" r="7" fill="#a7ecdc"/>
+  <rect class="node" x="54" y="87" width="89" height="50" rx="11"/>
+  <text class="number" id="vp" x="99" y="120"></text>
+  <g id="pa"><path class="route" d="M171 112V61H321"/><path class="flow" d="M171 112V61H321"/>
+   <rect class="node" x="199" y="37" width="89" height="48" rx="11"/>
+   <text class="number" id="va" x="244" y="69"></text>
+   <circle class="node" cx="320" cy="61" r="6"/>
+   <text class="time" id="ta" x="395" y="56"></text><text id="sa" x="395" y="85"></text>
+  </g>
+  <g id="pb"><path class="route" d="M171 112V163H321"/><path class="flow" d="M171 112V163H321"/>
+   <rect class="node" x="199" y="139" width="89" height="48" rx="11"/>
+   <text class="number" id="vb" x="244" y="171"></text>
+   <circle class="node" cx="320" cy="163" r="6"/>
+   <text class="time" id="tb" x="395" y="158"></text><text id="sb" x="395" y="187"></text>
+  </g>
+  <circle cx="171" cy="112" r="5" fill="white"/>
+ </svg>
+ <figcaption id="rule"></figcaption>
+</figure>
+<section class="card" id="evidence" hidden>
+<h2 id="tableTitle"></h2>
+<table><thead id="th"></thead><tbody id="tbdata"></tbody></table>
+<p id="explain" role="status"></p>
+</section>
+</div>
+<section class="card" id="panel">
+<div id="prediction">
+ <h2 id="decision"></h2>
+ <p id="question"></p>
+ <div id="answers" class="actions"></div>
+ <p id="answer" class="feedback" hidden></p>
+ <div class="actions"><button class="primary" id="begin"></button></div>
+</div>
+<div id="lab" hidden>
+ <h2 tabindex="-1" id="labTitle"></h2>
+ <p class="numbers" id="entry"></p>
+ <div id="sliders"></div>
+ <div class="actions" id="tools"><button id="swap"></button><button id="back"></button></div>
+ <div id="edits"><h3 id="pending"></h3><div id="rows" role="status"></div></div>
+ <div class="actions"><button class="primary" id="apply"></button><button id="discard"></button></div>
+</div>
+<div id="lesson" hidden>
+ <h2 tabindex="-1" id="heading"></h2>
+ <p id="conclusion"></p>
+ <div class="actions"><button class="primary" id="again"></button><button id="undo"></button></div>
+ <p class="muted" id="depth"></p>
+ <div class="actions"><button id="reset"></button></div>
+</div>
+</section>
+</div>
+<footer id="note"></footer>
+</main>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), ids=['P','A','B']
+const original={P:2,A:6,B:4}, historyStack=[], local=[]
+let current=original, draft=null, mode='predict', choice=-1, en=false
+const T=(zh,eng)=>en?eng:zh
+const set=(id,value)=>$(id).textContent=value
+const same=(a,b)=>ids.every(k=>a[k]===b[k])
+const late=(s,k)=>s.P+s[k]>7
+const summary=s=>ids.map(k=>k+' '+s[k]).join('  ·  ')
+const sides=['A','B']
+const offenders=s=>sides.filter(k=>late(s,k))
+function el(tag,text){
+ const node=document.createElement(tag)
+ node.textContent=text
+ return node
+}
+function draw(s){
+ set('vp','P  '+s.P)
+ const desc=[]
+ for(const name of sides){
+  const k=name.toLowerCase()
+  const result=s.P+s[name], miss=result>7
+  $('p'+k).classList.toggle('late',miss)
+  set('v'+k,name+'  '+s[name])
+  set('t'+k,s.P+' + '+s[name]+' = '+result)
+  const status=miss?T('超时','Late'):T('按时','On time')
+  set('s'+k,status)
+  desc.push(name+' '+result+' '+status)
+ }
+ set('diagram',summary(s)+'. '+desc.join('. '))
+}
+function edit(key,delta){
+ const n=draft[key]+delta
+ if(!delta||n<1||n>8)return
+ local.push(draft)
+ draft={...draft,[key]:n}
+ updateLab()
+}
+function init(){
+ for(let i=0;i<3;i++){
+  const b=el('button','')
+  b.onclick=()=>{choice=i;render()}
+  $('answers').append(b)
+ }
+ for(const key of ids){
+  const wrap=el('div','')
+  wrap.className='meter'
+  const label=el('label',key)
+  label.htmlFor='r'+key
+  const slider=document.createElement('input')
+  slider.type='range';slider.min=1;slider.max=8;slider.id=label.htmlFor
+  const out=el('output','')
+  out.id='o'+key;out.setAttribute('for',slider.id)
+  const minus=el('button','−'),plus=el('button','+')
+  minus.id='minus'+key;plus.id='plus'+key
+  minus.onclick=()=>edit(key,-1)
+  plus.onclick=()=>edit(key,1)
+  slider.oninput=()=>updateLab({...draft,[key]:Number(slider.value)})
+  slider.onchange=()=>edit(key,Number(slider.value)-draft[key])
+  slider.onpointercancel=()=>{slider.value=draft[key];updateLab()}
+  wrap.append(label,minus,slider,out,plus)
+  $('sliders').append(wrap)
+ }
+}
+function updateLab(s=draft){
+ draw(s)
+ const preview=!same(s,draft)
+ set('where',preview?T('松手前预览','Preview'):T('实验 · 当前草稿','Lab · draft'))
+ set('pending',preview?T('如果在此松手','If released here'):T('准备带回的改动','Changes to take back'))
+ set('entry',T('带入值　','Entry   ')+summary(current))
+ for(const k of ids){
+  $('r'+k).value=s[k]
+  set('o'+k,s[k])
+  for(const sign of ['minus','plus']){
+   const b=$(sign+k)
+   b.disabled=s[k]===(sign==='minus'?1:8)
+   b.setAttribute('aria-label',(sign==='minus'?T('减小 ','Decrease '):T('增大 ','Increase '))+k)
+  }
+ }
+ const changed=ids.filter(k=>s[k]!==current[k])
+ $('rows').replaceChildren(...changed.map(k=>el('b',k+'  '+current[k]+' → '+s[k])))
+ if(!changed.length)set('rows',T('和入场时相同','Same as entry'))
+ $('back').disabled=!local.length
+ $('swap').disabled=s.A===s.B
+ set('apply',changed.length?T('带回主课','Apply to lesson'):T('原样返回','Return unchanged'))
+}
+function describe(s){
+ const off=offenders(s)
+ return off.length===0?T('两条都按时。','Both paths are on time.'):
+  off.length===2?T('两条都超时。','Both paths are late.'):
+  T('只有 '+off[0]+' 超时。','Only '+off[0]+' is late.')
+}
+function showComparison(before){
+ $('evidence').hidden=!before
+ if(!before)return
+ const head=el('tr','')
+ head.append(...[T('延迟','Delay'),...ids,'P + A','P + B'].map(t=>el('th',t)))
+ $('th').replaceChildren(head)
+ $('tbdata').replaceChildren()
+ for(const [i,s] of [before,current].entries()){
+  const row=el('tr','')
+  row.append(el('th',i?T('当前','Now'):T('带入','Entry')))
+  for(const k of ids){
+   const cell=el('td',s[k])
+   if(i&&s[k]!==before[k])cell.className='new'
+   row.append(cell)
+  }
+  for(const k of sides){
+   const cell=el('td',s.P+s[k])
+   if(late(s,k))cell.className='late'
+   row.append(cell)
+  }
+  $('tbdata').append(row)
+ }
+ const prev=offenders(before),next=offenders(current)
+ const fixed=prev.filter(k=>!next.includes(k)),newBad=next.filter(k=>!prev.includes(k))
+ const a=fixed.length?T(fixed.join('、')+' 恢复按时。',fixed.join(' and ')+' back on time. '):''
+ const b=newBad.length?T(newBad.join('、')+' 新增超时。',newBad.join(' and ')+' now late. '):''
+ const text=a+b||T('超时的路径没有变化。','The set of late paths is unchanged.')
+ set('explain',T('超时条数 ','Late paths ')+prev.length+' → '+next.length+T('。','. ')+text)
+}
+function render(){
+ document.documentElement.lang=en?'en':'zh-CN'
+ set('lang',T('English','中文'))
+ document.title=T('时序练习 · 两条路径','Timing lab · Two paths')
+ set('course',T('时序分析　/　操作练习','TIMING   /   INTERACTIVE LAB'))
+ set('title',T('超时的还是原来那条路径吗？','Which path is late now?'))
+ set('brief',T('P 是共用段。两条路径分别经过 A 和 B。','Both paths pass through P, then branch to A or B.'))
+ set('where',T('主课 · 生效值','Lesson · active'))
+ set('limit',T('时限 7 ns','Limit 7 ns'))
+ set('rule',T('把每条路径上的延迟相加。总延迟正好 7 ns 仍算按时。','Add the two delays on each path. Exactly 7 ns is still on time.'))
+ set('note',T('简化模型只计算串联延迟，单位为纳秒。此练习无声。','This silent exercise adds series delays in nanoseconds.'))
+ $('prediction').hidden=mode!=='predict'
+ $('lab').hidden=mode!=='lab'
+ $('lesson').hidden=mode!=='lesson'
+ $('evidence').hidden=true
+ if(mode==='predict'){
+  draw(current)
+  set('decision',T('先猜一猜','Make a prediction'))
+  set('question',T('保持 P 不动，把 A 和 B 的延迟互换。哪条路径会超时？','Leave P alone and swap the delays of A and B. Which paths will be late?'))
+  const labels=T(['只有 A','只有 B','两条都按时'],['Only A','Only B','Both on time'])
+  Array.from($('answers').children).forEach((b,i)=>{b.textContent=labels[i];b.setAttribute('aria-pressed',i===choice)})
+  $('answer').hidden=choice===-1
+  set('answer',choice===-1?'':(choice===1?T('判断正确。','Correct. '):T('再算一次。','Try again. '))+T('互换后 A 是 2 + 4 = 6，B 是 2 + 6 = 8。','After the swap, A takes 2 + 4 = 6 and B takes 2 + 6 = 8.'))
+  set('begin',T('进入实验','Open lab'))
+ }else if(mode==='lab'){
+  set('labTitle',T('调节延迟','Change delays'))
+  set('swap',T('交换 A 和 B','Swap A and B'))
+  set('back',T('撤销一步','Undo edit'))
+  set('discard',T('放弃改动','Discard'))
+  updateLab()
+ }else{
+  draw(current)
+  set('heading',T('回到主课','Back in the lesson'))
+  set('conclusion',describe(current))
+  set('tableTitle',T('两次输入对照','Compare the two inputs'))
+  set('again',T('继续实验','Edit again'))
+  set('undo',T('撤销这次实验','Undo lab'))
+  set('reset',T('重新预测','Start over'))
+  set('depth',T('主课可撤销次数 ','Lesson undo count ')+historyStack.length)
+  $('undo').disabled=!historyStack.length
+  showComparison(historyStack.at(-1))
+ }
+}
+function go(next){
+ mode=next;render()
+ const title=$(next==='lab'?'labTitle':next==='lesson'?'heading':'decision')
+ if(!title.hasAttribute('tabindex'))title.tabIndex=-1
+ title.focus({preventScroll:true})
+ if(innerWidth<771)document.querySelector('figure').scrollIntoView({block:'start'})
+}
+$('lang').onclick=()=>{en=!en;render()}
+$('begin').onclick=$('again').onclick=()=>{draft={...current};local.length=0;go('lab')}
+$('swap').onclick=()=>{local.push(draft);draft={...draft,A:draft.B,B:draft.A};updateLab()}
+$('back').onclick=()=>{draft=local.pop();updateLab()}
+$('discard').onclick=()=>go(historyStack.length?'lesson':'predict')
+$('apply').onclick=()=>{
+ if(!same(draft,current)){historyStack.push(current);current={...draft}}
+ go(historyStack.length?'lesson':'predict')
+}
+$('undo').onclick=()=>{current=historyStack.pop();go(historyStack.length?'lesson':'predict')}
+$('reset').onclick=()=>{current=original;historyStack.length=0;choice=-1;go('predict')}
+init();render()
+</script>
+</body></html>

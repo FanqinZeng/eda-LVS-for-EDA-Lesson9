@@ -6,6 +6,8 @@
 
 [下载完整课程](https://github.com/FanqinZeng/eda-LVS-for-EDA-Lesson9/archive/refs/heads/main.zip) · [中文视频，约 6 分钟](./lesson.mp4) · [中文配音](./zh.mp3) · [English audio](./en.mp3)
 
+**教师资源**　[在线阅读 Skill 手册](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/lesson-skill-kit/) · [查看 7 个 Skill 源文件](./lesson-skill-kit/) · [下载完整 Skill 套件](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/lesson-skill-kit/EDA-Skills.zip)
+
 完整解压后，用浏览器打开 [index.html](./index.html)，保留同目录的音视频。MP4 展示原例。要自己接线，请在网页中把引脚亮点横拖到目标网络列。松手后，后续动画、字幕和讲解会按新接线更新。改动后的配音使用系统朗读，设备不支持时可看字幕。
 
 ## 课程导航

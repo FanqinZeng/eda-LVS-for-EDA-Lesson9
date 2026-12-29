@@ -1,0 +1,4 @@
+interface:
+  display_name: "EDA 练习与反馈"
+  short_description: "设计预测题、逐项复核和修复任务，比较两次输入的判定与计算依据"
+  default_prompt: "请使用 $eda-lesson-practice，为本课设计一道暴露典型误解的题和一项可实操的修复挑战。"

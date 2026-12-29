@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>横拖时，整行会动吗？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:clamp(10px,3.5vw,24px);max-width:580px;color:#103344;background:#f3f5f4;font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:7px}
+header{margin-bottom:9px}h1{font-size:clamp(21px,4vw,26px);margin:0}p{margin:10px 0 14px}
+button{background:white;cursor:pointer;padding:8px 10px;min-height:42px;color:inherit;border:1px solid #96adb6;border-radius:10px;font:inherit}
+button[aria-pressed=true]{background:#076563;color:#fff;border-color:transparent}
+#lang,#reset{flex:none;white-space:nowrap}
+button:disabled{cursor:default}button:hover{border-color:currentColor}
+:focus-visible{outline:3px solid #2071da;outline-offset:2px}
+.row button{flex:1}
+article{background:white;border:1px solid #c5d1d2;margin-top:12px;border-radius:15px;overflow:hidden}
+#stage{position:relative;background:#102d40;color:#eff8f7;overflow-anchor:none}
+#stage::after{content:"";position:absolute;top:var(--anchor);left:0;width:100%;border-top:2px dashed #ffbd64;display:none;pointer-events:none}
+#stage.held::after{display:block}
+#stage.held:not(.insert)::after{mask:linear-gradient(to right,black calc(var(--pin-x) - 5%),transparent 0,transparent calc(var(--pin-x) + 5%),black 0)}
+#notice{position:relative;padding:6px 12px;color:#f8fdfa;background:#316076;text-align:center}
+#stage:not(.held) #notice{visibility:hidden}
+#stage:not(.held) #notice::before{position:absolute;inset:0;visibility:visible;display:grid;place-items:center;font-size:14px;color:#94eddb;border-bottom:1px dashed #50717c;content:attr(data-placeholder)}
+#stage.insert:not(.held) #notice{display:none}
+#board{display:block;width:100%;fill:#c7d6df;text-anchor:middle;font-size:20px}
+#pin{cursor:grab;touch-action:none;outline:none}
+#pin:active{cursor:grabbing}
+#pin:focus-visible circle{stroke:white;stroke-width:3}
+table{width:100%;border-collapse:collapse;text-align:center}
+td,th{padding:10px 3px;border-bottom:1px solid #d5dedc}
+th{font-size:14px;color:#48606a;font-weight:600}
+tr.active{background:#e0f5ef;color:#085956;font-weight:700}
+#result{padding:0 13px;min-height:3em}
+footer{display:flex;align-items:center;gap:14px;margin-top:12px;color:#395a66;font-size:14px}
+@media(max-width:420px){body{font-size:15px}button{font-size:14px;padding:7px 6px}#notice{font-size:14px}}
+</style>
+<header><h1 id="title"></h1><button id="lang">English</button></header>
+<p id="intro"></p>
+<div class="row"><button id="insert"></button><button id="reserve"></button></div>
+<article>
+ <div id="stage" class="insert">
+  <div id="notice"></div>
+  <svg id="board" viewBox="0 0 420 154" role="group" aria-label="B">
+   <path d="M30 77H390" stroke="#78c4df" stroke-width="7" stroke-linecap="round"/>
+   <g id="ticks"></g>
+   <g id="pin" tabindex="0" role="slider" aria-label="B" aria-valuemin="1" aria-valuemax="7" transform="translate(150 77)">
+    <circle r="30" fill="transparent"/>
+    <circle r="21" fill="#ffdb89"/>
+    <text y="7" font-weight="700" fill="#102d40">B</text>
+   </g>
+  </svg>
+ </div>
+ <table>
+  <thead><tr><th id="method"></th><th id="column"></th><th id="peak"></th></tr></thead>
+  <tbody>
+   <tr id="first"><td></td><td></td><td></td></tr>
+   <tr id="second"><td></td><td></td><td></td></tr>
+  </tbody>
+ </table>
+ <p id="result" role="status"></p>
+</article>
+<footer><button id="reset"></button><span id="keys"></span></footer>
+<p><a id="more" style="color:#076563" href="scroll.html"></a></p>
+<script type="module">
+const $=s=>document.getElementById(s), stage=$('stage'), board=$('board'), pin=$('pin')
+const modes=['insert','reserve'], rows=[$('first'),$('second')]
+let en=false, mode=0, x=3, drag=null
+const trials=[null,null], T=(a,b)=>en?b:a
+const pos=x=>30+60*(x-1), clip=x=>Math.max(1,Math.min(7,x))
+for(let i=1;i<=7;i++){
+  $('ticks').innerHTML+='<path d="M'+pos(i)+' 54v46" stroke="#78c4df" stroke-width="2"/><text x="'+pos(i)+'" y="132">'+i+'</text>'
+}
+function labels(){
+  document.documentElement.lang=en?'en':'zh-CN'
+  $('title').textContent=document.title=T('横拖时，整行会动吗？','Will the row move?')
+  $('lang').textContent=T('English','中文')
+  $('more').textContent=T('下一题 · 判定在下方，画板会动吗？','Next · Can a result below move the board?')
+  $('intro').textContent=T('把 B 从第 3 列横拖到第 5 列。按住时看橙色虚线，它标出原来的行。切换提示方式，再试一次。','Drag B from column 3 to 5. The dashed orange line marks the original row while you hold. Change the hint layout and repeat.')
+  $('insert').textContent=T('临时插入提示','Insert hint')
+  $('reserve').textContent=T('预留提示空间','Reserve space')
+  $('notice').textContent=T('沿着蓝线拖动，松手落在最近的一列。','Slide along the blue line. Release to snap to the nearest column.')
+  $('notice').dataset.placeholder=T('留给拖动提示','Space for the drag hint')
+  $('method').textContent=T('提示方式','Layout')
+  $('column').textContent=T('落列','Column')
+  $('peak').textContent=T('最大纵移','Peak shift')
+  $('keys').textContent=T('也可以选中 B，按住方向键再松开。切换方式时 B 回到第 3 列。','Or focus B, hold an arrow key and release. Switching layouts returns B to column 3.')
+  $('reset').textContent=T('重置','Reset')
+  render()
+}
+function render(){
+  const phase=!!drag?.moved
+  pin.setAttribute('transform','translate('+pos(x)+' 77)')
+  stage.style.setProperty('--pin-x',pos(x)/420*100+'%')
+  pin.setAttribute('aria-valuenow',Math.round(x))
+  stage.classList.toggle('held',phase)
+  stage.classList.toggle('insert',mode===0)
+  $('column').textContent=phase?T('预计落列','If released'):T('落列','Column')
+  for(const k of [...modes,'lang','reset'])$(k).disabled=!!drag
+  if(phase)drag.peak=Math.max(drag.peak,Math.abs(board.getBoundingClientRect().top-drag.top))
+  rows.forEach((r,i)=>{
+    const active=i===mode,t=active&&phase?{column:Math.round(x),peak:drag.peak}:trials[i]
+    const b=$(modes[i])
+    b.setAttribute('aria-pressed',String(active))
+    r.classList.toggle('active',active)
+    r.cells[0].textContent=b.textContent
+    r.cells[1].textContent=t?t.column:'—'
+    r.cells[2].textContent=t?t.peak.toFixed(1)+' px':'—'
+  })
+  const a=trials[0],b=trials[1]
+  const words=phase?T('按住观察。蓝线还在虚线上吗？','Hold still. Does the blue line overlap the dashed one?'):
+    !a&&!b?T('先猜一猜，落在同一列时，画板也能保持原位吗？','Predict first. Does landing in the same column mean the board stayed still?'):
+    !a||!b?T('试试另一种提示方式，比较按住时的纵移。','Try the other layout and compare the vertical shifts.'):
+    a.column!==b.column?T('两次落列不同。试着拖到同一列，便于比较。','Try landing in the same column both times for a fair comparison.'):
+    T('两次都落在第 '+a.column+' 列。插入提示会把整行向下推，预留空间让画板保持原位。','Both landed in column '+a.column+'. Inserting the hint pushes the row down. Reserving space keeps it still.')
+  if($('result').textContent!==words)$('result').textContent=words
+}
+function start(kind){
+  const r=board.getBoundingClientRect()
+  drag={kind,top:r.top,origin:x,peak:0,moved:false}
+  stage.style.setProperty('--anchor',(r.top-stage.getBoundingClientRect().top+r.height/2-1)+'px')
+}
+function move(v){
+  drag.moved=true;x=clip(v);render()
+}
+function finish(apply){
+  if(!drag)return
+  if(apply&&drag.moved){
+    x=Math.round(x)
+    trials[mode]={column:x,peak:drag.peak}
+  }else x=drag.origin
+  drag=null;render()
+}
+pin.addEventListener('touchstart',e=>{if(e.cancelable&&e.touches.length===1)e.preventDefault()},{passive:false})
+pin.onpointerdown=e=>{
+  if(drag||e.button||!e.isPrimary)return
+  e.preventDefault();start(e.pointerId)
+  drag.press=e.clientX;drag.pitch=board.getScreenCTM().a*60
+  pin.setPointerCapture(e.pointerId);pin.focus({preventScroll:true})
+}
+pin.onpointermove=e=>{
+  if(drag?.kind!==e.pointerId)return
+  if(!drag.moved&&Math.abs(e.clientX-drag.press)<3)return
+  move(drag.origin+(e.clientX-drag.press)/drag.pitch)
+}
+pin.onpointerup=pin.onpointercancel=pin.onlostpointercapture=e=>{
+  if(drag?.kind!==e.pointerId)return
+  if(e.type==='pointerup')pin.onpointermove(e)
+  finish(e.type==='pointerup')
+}
+pin.onkeydown=e=>{
+  if(e.key==='Escape'){finish(false);return}
+  if(!['ArrowLeft','ArrowRight'].includes(e.key)||(drag&&drag.kind!=='key'))return
+  e.preventDefault()
+  if(!drag)start('key')
+  move(Math.round(x)+(e.key==='ArrowLeft'?-1:1))
+}
+pin.onkeyup=e=>{if(drag?.kind==='key'&&['ArrowLeft','ArrowRight'].includes(e.key))finish(true)}
+pin.onblur=()=>finish(false)
+document.onvisibilitychange=()=>{if(document.hidden)finish(false)}
+modes.forEach((k,i)=>$(k).onclick=()=>{if(mode!==i){mode=i;x=3;render()}})
+$('lang').onclick=()=>{en=!en;labels()}
+$('reset').onclick=()=>{x=3;trials.fill(null);render()}
+labels()
+</script>
+</html>

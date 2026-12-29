@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>改一条边，路线会变吗？</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f5f5;color:#173440;font:16px/1.55 system-ui,sans-serif}
+main{max-width:540px;margin:4vh auto;padding:20px;background:white;border-radius:18px}
+h1{margin:0;font-size:23px}
+header,nav,section{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between}
+svg{display:block;width:100%;margin:16px 0 0;background:#102b38;border-radius:12px 12px 0 0}
+text{font:600 18px system-ui,sans-serif;text-anchor:middle;fill:#e6f2f4}
+circle{fill:#204756;stroke:#8cb3c3;stroke-width:2}
+.edge{stroke:#91aabd;stroke-width:3;fill:none;marker-end:url(#arrow)}
+.best{stroke:#73e9bc;stroke-width:5;marker-end:url(#active)}
+button{font:inherit;padding:7px 14px;border:1px solid #b6caca;background:white;color:inherit;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],#play{background:#006859;color:white;border-color:#006859}
+#caption{min-height:4.4em;margin:16px 0;font-size:18px}
+#status,small{font-size:14px;color:#40646a}
+small{display:block;margin-top:12px}
+#proof{background:#102b38;color:#73e9bc;margin:0 0 16px;padding:6px 12px 12px;text-align:center;font-weight:650;border-radius:0 0 12px 12px}
+progress{display:block;width:100%;height:8px;margin:0 0 15px;accent-color:#006859}
+button:focus-visible{outline:3px solid #da791d;outline-offset:2px}
+@media(max-width:440px){
+ main{margin:0;padding:12px}
+ button{padding:8px 10px;min-height:44px}
+ header{min-height:46px}h1{flex:1;font-size:18px;line-height:1.25}
+ #lang{width:82px}svg{margin-top:8px}
+ #proof{margin-bottom:10px}
+ section span{width:100%}
+ #status{margin:8px 0}
+ #caption{margin:8px 0;font-size:17px;line-height:1.42;min-height:4.3em}
+ nav{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ #retry{grid-column:span 2}
+}
+</style>
+</head>
+<body>
+<main id="stage" data-step="compare">
+  <header><h1>改一条边，路线会变吗？</h1><button id="lang" lang="en">English</button></header>
+  <svg viewBox="0 0 440 205" role="img" aria-label="从 S 到 T，可以直达或经过 A。绿色粗线标出当前讲解的边，结论时标出所有最短路线。">
+    <defs>
+      <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6Z" fill="#91aabd"/></marker>
+      <marker id="active" markerWidth="5" markerHeight="5" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" fill="#73e9bc"/></marker>
+    </defs>
+    <g id="via"><path class="edge" d="M65 132L197 54"/><path class="edge" d="M243 54L375 132"/></g>
+    <path id="direct" class="edge" d="M68 146H372"/>
+    <circle cx="42" cy="146" r="22"/><circle cx="220" cy="40" r="22"/><circle cx="398" cy="146" r="22"/>
+    <text x="42" y="152">S</text><text x="220" y="46">A</text><text x="398" y="152">T</text>
+    <text x="118" y="73">2</text><text x="329" y="73">w = <tspan id="w">4</tspan></text><text x="220" y="177">7</text>
+  </svg>
+  <p id="proof"></p>
+  <section aria-label="修改边的权重">
+    <span id="weight">A → T 的权重</span>
+    <button data-w="3">3</button><button data-w="5">5</button><button data-w="6">6</button><button data-w="8">8</button>
+  </section>
+  <p id="status" role="status"></p>
+  <p id="caption" aria-live="polite"></p>
+  <progress id="position" value="0" max="1" aria-label="当前句估计进度"></progress>
+  <nav aria-label="控制讲解">
+    <button id="play"></button><button id="undo">撤销</button>
+    <button id="first">引入</button><button id="last">结论</button>
+    <button id="retry" hidden>重试语音</button>
+  </nav>
+  <small>先猜哪条路更短，再改权重。绿色粗线跟随讲解，进度条只估算时间。改动后先解释变化，再回到原步骤。暂停后可从当前短句接读。</small>
+</main>
+<script>
+const el = id => document.getElementById(id)
+const synth = window.speechSynthesis
+let english = new URLSearchParams(location.search).get('lang')==='en'
+const pick = (zh,en) => english ? en : zh
+const names = {intro:'引入', compare:'比较', summary:'结论', feedback:'改动'}
+const titles = {intro:'Introduction', compare:'Compare', summary:'Conclusion', feedback:'Edit'}
+let currentFact
+function labels() {
+  const lang = el('lang'), board = document.querySelector('svg')
+  document.documentElement.lang = pick('zh-CN','en-US')
+  lang.lang = pick('en','zh')
+  lang.textContent = pick('English','中文')
+  document.querySelector('h1').textContent = document.title = pick('改一条边，路线会变吗？','Does the route change?')
+  board.setAttribute('aria-label',pick('从 S 到 T，可以直达或经过 A。绿色粗线标出当前讲解的边，结论时标出所有最短路线。',
+    'Go directly from S to T or via A. Thick green lines mark the edges being discussed, then all shortest paths.'))
+  document.querySelector('section').setAttribute('aria-label',pick('修改边的权重','Change an edge weight'))
+  document.querySelector('nav').setAttribute('aria-label',pick('控制讲解','Playback'))
+  el('position').setAttribute('aria-label',pick('当前句估计进度','Estimated progress'))
+  el('weight').textContent = pick('A → T 的权重','Weight of A → T')
+  el('undo').textContent = pick('撤销','Undo')
+  el('first').textContent = pick('引入','Intro')
+  el('last').textContent = pick('结论','Conclusion')
+  el('retry').textContent = pick('重试语音','Retry voice')
+  document.querySelector('small').textContent = pick(
+    '先猜哪条路更短，再改权重。绿色粗线跟随讲解。暂停或切换语言后，从同一条依据接读。进度条只估算时间。',
+    'Predict which path is shorter, then change the weight. The highlighted edges follow the explanation. Pause or switch languages to resume at the same point in the argument. The time bar is an estimate.')
+}
+const historyStack = []
+// anchor 始终指向课程步骤。反馈临时覆盖它，连续编辑也不会把反馈当成目标。
+let state = {w:4, anchor:'compare', feedback:false}
+
+let playing = false, generation = 0, position = 0, frame, timer
+// position 给进度条，reading 给推导和续讲。只有最后一步真正结束才回到开场。
+let reading = 0, finished = false
+function cancelVoice() {
+  try { synth?.cancel(); return true } catch { return false }
+}
+function show(run, from = 0, silent = false, estimate = from, complete = false, keepFact = null) {
+  const mine = ++generation
+  clearTimeout(timer)
+  cancelAnimationFrame(frame)
+  if (!cancelVoice()) silent = true
+  const {w, anchor, feedback} = state
+  const step = feedback ? 'feedback' : anchor
+  const via = 2 + w, direct = 7
+  const route = via < direct ? '经过 A' : via > direct ? '直达' : '两条路线一样短'
+  const result = pick(route + '，总代价 ' + Math.min(via, direct) + '。',
+    via === direct ? 'Both paths cost 7.' : via < direct ? 'Via A wins with cost ' + via + '.' : 'The direct path wins with cost 7.')
+  // 每个短句对应一条证据，时间和词边界都用同一份文本。
+  const parts = (english ? {
+    intro:[['Going directly from S to T costs 7. ','direct'],['Via A, pay 2 and then ' + w + '. ','via'],['Which path costs less?','ask']],
+    compare:[['Via A, 2 plus ' + w + ' equals ' + via + '. ','via'],['The direct path costs 7. ','direct'],[result,'best']],
+    summary:[['Comparing the two paths gives this result. ' + result,'best']],
+    feedback:[['The weight 𝑤 is now ' + w + '. ','edge'],['Via A, it costs ' + via + '. ','via'],['The direct route still costs 7.','direct']]
+  } : {
+    intro:[['从 S 到 T，直达要花 7。','direct'],['经过 A 先花 2，再花 ' + w + '。','via'],['哪条路线更短？','ask']],
+    compare:[['经过 A 的代价是 2 加 ' + w + '，等于 ' + via + '。','via'],['直达的代价是 7。','direct'],[result,'best']],
+    summary:[['比较两条路线后，最短路线的结论是' + result,'best']],
+    feedback:[['从 A 到 T 的权重改为 ' + w + '。','edge'],['经过 A 的代价变为 ' + via + '，','via'],['直达仍是 7。','direct']]
+  })[step]
+  const sentence = parts.map(p=>p[0]).join('')
+  const length = sentence.length
+  const duration = Math.max(4500,length*210)
+  let offset = 0
+  const cues = parts.map(([text,kind])=>{
+    const start = offset
+    offset += text.length
+    return {start,kind}
+  })
+  // In each step a fact appears once. Use its identity when switching tracks.
+  if (keepFact !== null && !complete) from = cues.find(c=>c.kind===keepFact).start / length
+  const at = pos => cues.filter(c=>c.start / length <= pos).pop()
+  const phase = (label, retry = false) => {
+    const en = {'已暂停':'Paused','已结束':'Finished','仅字幕':'Captions only','等待起音':'Waiting for speech',
+      '从短句接读':'Resuming this phrase','朗读中':'Speaking'}
+    el('status').textContent = pick(names[step],titles[step]) + ' · ' + pick(label,en[label])
+    el('retry').hidden = !retry
+  }
+  let previous
+  function paint(pos, heard = pos) {
+    position = Math.max(position,Math.min(1,pos))
+    reading = Math.max(0,Math.min(1,heard))
+    el('position').value = position
+    const kind = at(reading).kind
+    if (previous === kind) return
+    currentFact = previous = kind
+    el('proof').textContent = (english ? {
+      edge:'Edited edge  A → T  ·  ' + w, via:'Via A  ·  2 ＋ ' + w + ' ＝ ' + via,
+      direct:'Direct to T  ·  7', ask:'Which costs less?', best:result
+    } : {
+      edge:'改动的边  A → T  ·  ' + w, via:'经过 A  ·  2 ＋ ' + w + ' ＝ ' + via,
+      direct:'直接到 T  ·  7', ask:'先猜一猜，哪条更短？', best:result
+    })[kind]
+    el('direct').classList.toggle('best',kind==='direct'||(kind==='best'&&direct<=via))
+    document.querySelectorAll('#via path').forEach((p,i)=>p.classList.toggle('best',
+      (kind==='edge' && i===1)||kind==='via'||(kind==='best'&&via<=direct)))
+  }
+  playing = run
+  finished = complete
+  position = estimate
+  el('stage').dataset.step = step
+  el('w').textContent = w
+  el('caption').textContent = sentence
+  document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === w))
+  el('undo').disabled = !historyStack.length
+  el('play').textContent = playing ? pick('暂停','Pause') : pick('播放','Play')
+  paint(from)
+  if (!playing) return phase(finished ? '已结束' : '已暂停')
+
+  let mode = 'waiting', epoch, last = -1, tail
+  const start = at(from).start
+  let base = start/length
+  let visual = estimate
+  function next() {
+    if (mine !== generation) return
+    if (feedback) state = {...state,feedback:false}
+    else if (anchor==='summary') return show(false,1,false,1,true)
+    else state = {...state,anchor:anchor==='intro'?'compare':'summary'}
+    show(true,0,mode==='captions')
+  }
+  function captions() {
+    if (mine !== generation || mode==='captions') return
+    mode = 'captions'
+    clearTimeout(timer)
+    base = reading
+    visual = position
+    epoch = performance.now()
+    phase('仅字幕',true)
+    cancelVoice()
+  }
+  function startClock() {
+    if (mine !== generation || mode!=='waiting') return
+    clearTimeout(timer)
+    epoch = performance.now()
+    tail = epoch + (1-base)*duration
+    mode = 'voice'
+    phase(from ? '从短句接读' : '朗读中')
+  }
+  function tick() {
+    if (mine !== generation) return
+    if (mode!=='waiting') {
+      const now = performance.now()
+      const elapsed = (now-epoch)/duration
+      // 有报词时证据跟词走。仅有起音时从这次请求的短句估时。
+      const heard = mode==='voice' && last>=0 ? base : base+elapsed
+      paint(visual+elapsed,heard)
+      if (mode==='captions' && reading===1) return next()
+      // 每个有效位置重新估算剩余朗读，另留收尾时间。
+      if (mode==='voice' && now-tail>2000) {
+        captions()
+        return next()
+      }
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  frame = requestAnimationFrame(tick)
+  if (silent || !synth || typeof SpeechSynthesisUtterance==='undefined') return captions()
+  phase('等待起音')
+  const voice = new SpeechSynthesisUtterance(sentence.slice(start))
+  voice.lang = document.documentElement.lang
+  voice.onstart = startClock
+  voice.onboundary = e=>{
+    const k = e.charIndex
+    if (mine!==generation || mode==='captions' || !Number.isInteger(k) || k<=last || k>=voice.text.length) return
+    startClock()
+    last = k
+    base = (start+k)/length
+    visual = Math.max(position,(start+k)/length)
+    epoch = performance.now()
+    tail = epoch + (1-base)*duration
+    paint(base) // 同帧发生 error 或暂停时，保留已经听到的进度。
+  }
+  voice.onerror = captions
+  voice.onend = ()=>{if (mode!=='captions') next()}
+  timer = setTimeout(captions,1800)
+  try { synth.speak(voice) } catch { captions() }
+}
+document.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
+  const w = +b.dataset.w
+  if (w === state.w) return
+  historyStack.push(state)
+  state = {...state, w, feedback:true}
+  show(playing)
+})
+el('play').onclick = () => {
+  if (!playing && finished) return jump('intro')
+  show(!playing,reading,false,position)
+}
+el('retry').onclick = () => show(true,reading,false,position)
+el('lang').onclick = () => {
+  english = !english
+  labels()
+  show(playing,reading,false,position,finished,currentFact)
+}
+el('undo').onclick = () => {
+  if (!historyStack.length) return
+  state = historyStack.pop()
+  show(false)
+}
+function jump(anchor) {
+  state = {...state, anchor, feedback:false}
+  show(true)
+}
+el('first').onclick = () => jump('intro')
+el('last').onclick = () => jump('summary')
+window.addEventListener('pagehide', () => show(false,reading,false,position,finished))
+labels()
+show(false)
+</script>
+</body>
+</html>

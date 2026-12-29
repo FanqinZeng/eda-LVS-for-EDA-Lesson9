@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两条违规，几个图形？</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f2ec;color:#172d38;font:16px/1.5 system-ui,sans-serif}
+main{max-width:820px;margin:auto;padding:clamp(14px,3vw,30px)}
+header,.control,.info{display:flex;align-items:center;gap:10px}
+h1{font-size:clamp(23px,4.5vw,34px);line-height:1.15;margin:13px 0 8px}header{font:700 13px ui-monospace,monospace;letter-spacing:.1em;color:#21695f}
+button{font:inherit;cursor:pointer;border:none;color:inherit;background:transparent;padding:8px;border-radius:6px}
+button:focus-visible,input:focus-visible{outline:3px solid #e89b31;outline-offset:3px}
+#lang{letter-spacing:0;margin-left:auto;border:1px solid #79988e;font:600 14px system-ui}
+#rules{font-size:14px;margin:0 0 18px}
+#stage{background:#112e3e;color:#fafbf2;border-radius:14px;overflow:hidden}
+svg{display:block;width:100%;font:600 26px ui-monospace,monospace}
+.info{margin:0 4%;align-items:stretch}.info div{flex:1;background:#1c4051;border-radius:7px;padding:9px 12px}
+strong{color:#8de9cb;display:block;font-size:clamp(15px,2.9vw,19px);line-height:1.7}
+.info>div>span{font-size:13px;color:#c1d7df}#caption{min-height:5.4em;margin:0;padding:14px 4%;font-size:clamp(16px,2.7vw,19px);font-weight:550}
+.control{background:#092535;padding:13px 4%}#play{min-width:70px;background:#95efd1;color:#113334;font-weight:700;font-size:15px}
+#scrub{flex:1;min-width:20px;accent-color:#98efd0;cursor:pointer}output{font:13px ui-monospace,monospace;white-space:nowrap}
+#jump{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+#jump button{display:flex;flex-direction:column;text-align:left;border-top:3px solid #d2d9d6;border-radius:0;font-weight:650;font-size:15px}
+#jump small{font:12px ui-monospace,monospace;color:#416458;margin-bottom:3px}
+#jump button[aria-current=true]{background:#dceae0;border-color:#147662;color:#14564d}
+aside{margin-top:15px;font-size:15px}
+@media(max-width:520px){#caption{min-height:7em}.info div{padding:5px 9px}#jump button{font-size:14px;padding:7px 4px}#jump small{font-size:11px}.control{gap:6px}output{font-size:12px}#play{min-width:60px}#rules{font-size:13px}}
+</style>
+<main>
+<header><span id="series"></span><button id="lang">English</button></header>
+<h1></h1><p id="rules"></p>
+<div id="stage">
+<svg viewBox="0 0 750 305" role="img" id="diagram"></svg>
+<div class="info">
+<div><span id="records"></span><strong id="recordRow"></strong></div>
+<div><span id="shapes"></span><strong id="shapeRow"></strong></div>
+</div>
+<p id="caption" role="status"></p>
+<div class="control"><button id="play"></button><input id="scrub" type="range" min="0" max="1000" value="0"><output id="time"></output></div>
+</div>
+<div id="jump"></div>
+<aside id="teacher"></aside>
+</main>
+<audio preload="auto" src="count-zh.mp3"></audio><audio preload="auto" src="count-en.mp3"></audio>
+<script type="module">
+// Browser adapter for phrase_map.py's phrases.json. No DOM or audio dependency.
+// All endpoints are absolute integer sample positions. Intervals are [start, end).
+export function createPhraseClock({rates, cues}) {
+  const pair = a => Array.isArray(a) && a.length === 2 &&
+    a.every(n => Number.isSafeInteger(n) && n >= 0)
+  if (!pair(rates) || rates.includes(0)) throw new RangeError('Need two positive sample rates')
+
+  const tracks = [[], []]
+  for (const [cueId, {parts, speechEnd, stop}] of Object.entries(cues)) {
+    if (!parts.length) throw new Error('No phrases in '+cueId)
+    function add(a, b, index, kind) {
+      if (!pair(a) || !pair(b)) throw new RangeError('Invalid sample positions in '+cueId)
+      for (const k of [0, 1]) {
+        if (b[k] < a[k] || (kind === 'voice' && a[k] === b[k]))
+          throw new RangeError('Invalid phrase order in '+cueId)
+        if (b[k] === a[k]) continue  // this language has no corresponding pause
+        tracks[k].push({cueId, parts, index, kind, a, b,
+          start: a[k]/rates[k], end: b[k]/rates[k]})
+      }
+    }
+    parts.forEach((part, j) => {
+      const next = parts[j+1]?.start ?? speechEnd
+      const end = part.audioEnd ?? next
+      add(part.start, end, j, 'voice')
+      add(end, next, j, 'hold')
+    })
+    add(speechEnd, stop, parts.length-1, 'tail')
+  }
+  for (const rows of tracks) {
+    rows.sort((x,y) => x.start-y.start)
+    if (rows.some((row,i) => row.start >= row.end || (i && row.start < rows[i-1].end)))
+      throw new RangeError('Overlapping or indistinguishable clock intervals')
+  }
+
+  return function at(track, seconds, seekStart = null) {
+    if ((track !== 0 && track !== 1) || !Number.isFinite(seconds))
+      throw new TypeError('Expected track 0 or 1 and a finite media time')
+    // Optional lower bound belongs ONLY to the current forward play request.
+    // Native media may report an earlier timestamp even after seeked.
+    if (seekStart !== null) {
+      if (!Number.isFinite(seekStart)) throw new TypeError('Expected a finite seek time')
+      seconds = Math.max(seconds, seekStart)
+    }
+    // Compare in the same units as currentTime. (sample/rate)*rate can fall
+    // below sample. Rounding all positions would advance real sub-sample times.
+    const rows = tracks[track]
+    let lo = 0, hi = rows.length
+    while (lo < hi) {
+      const mid = Math.floor((lo+hi)/2)
+      if (rows[mid].start <= seconds) lo = mid+1
+      else hi = mid
+    }
+    const row = rows[lo-1]
+    if (!row || seconds >= row.end) return null
+    const {cueId, parts, index, kind, a, b} = row
+    const tail = kind === 'tail', holding = kind === 'hold'
+    const rate = rates[track], raw = seconds*rate, near = Math.round(raw)
+    const sample = near/rate === seconds ? near : raw
+    const fraction = Math.min(1-Number.EPSILON/2,
+      Math.max(0, (sample-a[track])/(b[track]-a[track])))
+    const target = 1-track, seek = [null, null]
+    seek[track] = seconds
+    if (a[target] < b[target]) {
+      // Add first, divide once. Separately rounded seconds can seek one line back.
+      const time = (a[target]+fraction*(b[target]-a[target])) / rates[target]
+      const end = b[target]/rates[target]
+      // When a long interval maps to a short one, even an interior point can
+      // round to the excluded endpoint. Stay strictly inside this interval.
+      seek[target] = time < end ? time : Math.max(a[target]/rates[target], end-end*Number.EPSILON)
+    }
+    return {
+      cueId, id: tail ? null : parts[index].id,
+      phase: holding ? 1 : fraction, holding, tail, seconds: seek,
+      caption: tail ? ['', ''] : parts[index].text.map(s => s.trim()),
+      transcript: [0,1].map(k => parts.slice(0,index+1).map(p => p.text[k]).join('').trim())
+    }
+  }
+}
+
+const table={"rates": [24000, 24000], "cues": {"compare": {"parts": [{"id": "start", "start": [0, 0], "text": ["A 和 B 太近，D 太窄。两条违规，涉及三个图形。", "A and B are too close. D is too narrow. Two violations involve three shapes. "], "audioEnd": [146486, 124152]}, {"id": "predict", "start": [146486, 124152], "text": ["把 B 移到十三。还是两条违规。还涉及三个图形吗？", "Move B to thirteen. Still two violations. Are three shapes still involved? "], "audioEnd": [279958, 241915]}, {"id": "measure", "start": [315958, 277915], "text": ["右边只剩一格。B 和 D 太近，D 也太窄。", "Only one unit remains on the right. B and D are too close. D is too narrow. "], "audioEnd": [438007, 395541]}, {"id": "group", "start": [438007, 395541], "text": ["D 出现两次，数图形时只算一次。答案是两个。", "D appears twice. Count it once. Only two shapes are involved."], "audioEnd": [560186, 500519]}], "speechEnd": [560186, 500519], "stop": [567386, 507719]}}}, at=createPhraseClock(table), cue=table.cues.compare
+const $=id=>document.getElementById(id), audio=[...document.querySelectorAll('audio')]
+let lang=0, running=false, pos=0, token=0, last='', floor=0
+const T=(zh,en)=>lang?en:zh
+const duration=()=>cue.stop[lang]/table.rates[lang]
+const fmt=x=>'0:'+String(Math.floor(x)).padStart(2,'0')
+const X=x=>24+35*x
+function diagram(k,p){
+ const shift=k===0?0:k>1?1:Math.min(1,p*2.5)
+ const x=11+2*shift*shift*(3-2*shift)
+ const label=(x,y,t,c='#f3fbff',size=26)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" style="font-size:'+size+'px">'+t+'</text>'
+ const block=(x,w,h,t,c)=>'<rect x="'+X(x)+'" y="'+(258-35*h)+'" width="'+35*w+'" height="'+35*h+'" fill="'+c+'" fill-opacity=".18" stroke="'+c+'" stroke-width="3" rx="4"/>'+label(X(x+w/2),244-12*h,t,c,29)
+ const ruler=(l,r,y,t,c)=>'<path d="M'+X(l)+' '+y+'h'+35*(r-l)+' m0 -8v16 M'+X(l)+' '+(y-8)+'v16" stroke="'+c+'" stroke-width="3"/>'+label(X((r+l)/2),y-13,t,c,23)
+ let out='<defs><pattern id="grid" x="24" y="13" patternUnits="userSpaceOnUse" width="35" height="35"><path d="M0 35V0H35" fill="none" stroke="#214658" stroke-width="1.5"/></pattern></defs><rect x="24" y="13" width="700" height="245" fill="url(#grid)"/>'
+ out+=block(2,8,4,'A','#79d6c8')+block(x,4,3,'B','#ffe6a0')+block(18,1,6,'D','#ffaf95')
+ out+=label(213,50,k===0?'B = 11':'B   11 → 13','#b1d4de',25)
+ for(const i of (k===0?[2,10,11,15,18,19]:[2,10,13,17,18,19]))out+=label(X(i),290,i,'#b2ced8',21)
+ if(k!==1){
+  out+=ruler(10,x,102,x-10,k===0?'#ffaf95':'#79d6c8')
+  out+=ruler(x+4,18,102,14-x,k===0?'#79d6c8':'#ffaf95')
+  out+=ruler(18,19,47,1,'#ffaf95')
+ }
+ $('diagram').innerHTML=out
+ $('diagram').setAttribute('aria-label',T('A 从 2 到 10，B 宽 4，D 从 18 到 19。B 左边界 ','A spans 2 to 10, B is 4 wide, D spans 18 to 19. B starts at ')+(k===0?'11':k===1?'11 → 13':'13'))
+}
+function draw(){
+ const v=at(lang,Math.min(pos,duration()-1/table.rates[lang]))
+ const k=v.tail?3:cue.parts.findIndex(r=>r.id===v.id)
+ const sig=[lang,k,v.tail,v.holding].join('/')
+ if(last!==sig||k===1)diagram(k,v.phase)
+ if(last!==sig){
+  $('stage').dataset.step=cue.parts[k].id
+  $('records').textContent=k===1?T('终点违规数','At x = 13'):T('违规记录','Violations')
+  $('recordRow').innerHTML='<span id="recordCount">2</span> · '+(k===0?'A–B, D':k===1?T('条违规','violations'):'B–D, D')
+  $('shapeRow').innerHTML='<span id="shapeCount">'+(k===0?'3':k===3?'2':'?')+'</span>'+(k===0?' · A, B, D':k===3?' · B, D':'')
+  $('caption').textContent=v.caption[lang]
+  Array.from($('jump').children).forEach((node,i)=>node.setAttribute('aria-current',String(i===k)))
+  last=sig
+ }
+ $('scrub').value=Math.round(pos*1000/duration())
+ $('time').textContent=fmt(pos)+' / '+fmt(duration())
+ $('play').textContent=running?T('暂停','Pause'):pos>=duration()?T('重播','Replay'):T('播放','Play')
+}
+function labels(){
+ document.documentElement.lang=T('zh-CN','en')
+ $('series').textContent=T('分镜示范   /   计数单位','STORYBOARD   /   COUNTING')
+ document.title=document.querySelector('h1').textContent=T('两条违规，几个图形？','Two violations. How many shapes?')
+ $('rules').textContent=T('M1  ·  水平间距至少 2 格，图形短边至少 3 格。','M1  ·  Minimum gap 2. Minimum short side 3.')
+ $('lang').textContent=T('English','中文')
+ $('records').textContent=T('违规记录','Violations')
+ $('shapes').textContent=T('涉及的图形','Distinct shapes')
+ $('teacher').textContent=T('试讲提示　点「预测」听到问题后切换语言。等候作答的 1.5 秒里，图形保持就位，答案暂不显示。','Teaching tip   Select Predict and switch languages as the question ends. The diagram holds for 1.5 seconds before the explanation.')
+ $('scrub').setAttribute('aria-label',T('播放进度','Playback position'))
+ $('jump').replaceChildren(...cue.parts.map((r,k)=>{
+  const b=document.createElement('button'),s=r.start[lang]/table.rates[lang]
+  b.innerHTML='<small>'+s.toFixed(2)+' s</small>'+T(['原例','预测','测量','归类'],['Start','Predict','Check','Group'])[k]
+  b.onclick=()=>go(s,true)
+  return b
+ }))
+}
+function stop(){token++;running=false;audio[lang].pause()}
+function go(t,run){
+ stop()
+ pos=Math.max(0,Math.min(duration(),t));floor=pos
+ const a=audio[lang],active=token
+ running=run&&pos<duration()
+ draw()
+ if(!running)return
+ a.currentTime=pos
+ function tick(){
+  if(active!==token)return
+  pos=Math.min(duration(),Math.max(a.currentTime,floor))
+  if(a.ended||pos>=duration()){stop();pos=duration()}
+  draw()
+  if(running)requestAnimationFrame(tick)
+ }
+ a.play().then(tick).catch(()=>{if(active===token){stop();draw();$('caption').textContent=T('请检查两份 MP3 是否与页面放在一起。','Keep both MP3 files beside the page.');last=''}})
+}
+$('play').onclick=()=>go(pos>=duration()?0:pos,!running)
+$('lang').onclick=()=>{
+ const v=at(lang,pos),run=running
+ stop();lang=1-lang;labels();go(v?.seconds[lang]??duration(),run)
+}
+$('scrub').oninput=e=>go(+e.target.value*duration()/1000,false)
+labels();draw()
+</script></html>

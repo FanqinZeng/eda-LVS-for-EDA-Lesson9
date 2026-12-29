@@ -1,0 +1,354 @@
+{
+  "caseId": "m1-gap-repair",
+  "title": "只看违规总数，能判断修好了吗？",
+  "goal": "移动 B 后指出消除和新增的具体违规，并手算间距。",
+  "input": {
+    "unit": "格",
+    "origin": "左下角",
+    "layer": "M1",
+    "rects": [
+      {
+        "id": "A",
+        "x": 2,
+        "y": 2,
+        "w": 8,
+        "h": 4
+      },
+      {
+        "id": "B",
+        "x": 11,
+        "y": 2,
+        "w": 4,
+        "h": 3
+      },
+      {
+        "id": "D",
+        "x": 18,
+        "y": 2,
+        "w": 1,
+        "h": 6
+      }
+    ]
+  },
+  "rules": {
+    "minWidth": 3,
+    "minGap": 2,
+    "measureWidth": "min(w,h)",
+    "measureGap": "同层、纵向有正重叠时，按左右次序计算 max(0, xR - xL - wL)。其余跳过。",
+    "violation": "value < limit"
+  },
+  "route": [
+    {
+      "revision": 0,
+      "editFromBase": {
+        "id": "B",
+        "x": 11
+      },
+      "events": [
+        {
+          "eventId": "width/A",
+          "value": 4,
+          "limit": 3,
+          "violates": false
+        },
+        {
+          "eventId": "width/B",
+          "value": 3,
+          "limit": 3,
+          "violates": false
+        },
+        {
+          "eventId": "width/D",
+          "value": 1,
+          "limit": 3,
+          "violates": true
+        },
+        {
+          "eventId": "gap/A-B",
+          "value": 1,
+          "limit": 2,
+          "violates": true
+        },
+        {
+          "eventId": "gap/A-D",
+          "value": 8,
+          "limit": 2,
+          "violates": false
+        },
+        {
+          "eventId": "gap/B-D",
+          "value": 3,
+          "limit": 2,
+          "violates": false
+        }
+      ],
+      "result": {
+        "markers": [
+          "width/D",
+          "gap/A-B"
+        ]
+      },
+      "scenes": [
+        {
+          "sceneId": "predict",
+          "eventIds": [
+            "width/D",
+            "gap/A-B",
+            "gap/B-D"
+          ],
+          "caption": "两侧的间距分别为 1 和 3，试试向右移动。"
+        }
+      ]
+    },
+    {
+      "revision": 1,
+      "editFromBase": {
+        "id": "B",
+        "x": 12
+      },
+      "events": [
+        {
+          "eventId": "width/A",
+          "value": 4,
+          "limit": 3,
+          "violates": false
+        },
+        {
+          "eventId": "width/B",
+          "value": 3,
+          "limit": 3,
+          "violates": false
+        },
+        {
+          "eventId": "width/D",
+          "value": 1,
+          "limit": 3,
+          "violates": true
+        },
+        {
+          "eventId": "gap/A-B",
+          "value": 2,
+          "limit": 2,
+          "violates": false
+        },
+        {
+          "eventId": "gap/A-D",
+          "value": 8,
+          "limit": 2,
+          "violates": false
+        },
+        {
+          "eventId": "gap/B-D",
+          "value": 2,
+          "limit": 2,
+          "violates": false
+        }
+      ],
+      "result": {
+        "markers": [
+          "width/D"
+        ]
+      },
+      "scenes": [
+        {
+          "sceneId": "boundary",
+          "eventIds": [
+            "width/D",
+            "gap/A-B",
+            "gap/B-D"
+          ],
+          "caption": "左右都正好是 2，只有 D 仍然太窄。"
+        }
+      ]
+    },
+    {
+      "revision": 2,
+      "editFromBase": {
+        "id": "B",
+        "x": 13
+      },
+      "events": [
+        {
+          "eventId": "width/A",
+          "value": 4,
+          "limit": 3,
+          "violates": false
+        },
+        {
+          "eventId": "width/B",
+          "value": 3,
+          "limit": 3,
+          "violates": false
+        },
+        {
+          "eventId": "width/D",
+          "value": 1,
+          "limit": 3,
+          "violates": true
+        },
+        {
+          "eventId": "gap/A-B",
+          "value": 3,
+          "limit": 2,
+          "violates": false
+        },
+        {
+          "eventId": "gap/A-D",
+          "value": 8,
+          "limit": 2,
+          "violates": false
+        },
+        {
+          "eventId": "gap/B-D",
+          "value": 1,
+          "limit": 2,
+          "violates": true
+        }
+      ],
+      "result": {
+        "markers": [
+          "width/D",
+          "gap/B-D"
+        ]
+      },
+      "scenes": [
+        {
+          "sceneId": "compare",
+          "eventIds": [
+            "width/D",
+            "gap/A-B",
+            "gap/B-D"
+          ],
+          "prompt": {
+            "zh": "B 从 11 移到 13。违规变少了吗？哪两块太近？",
+            "en": "B moves from 11 to 13. Are there fewer violations? Which two blocks are too close?"
+          },
+          "caption": "左侧已达标，右侧只剩 1。违规总数和开始时相同。",
+          "phrases": [
+            {
+              "id": "left",
+              "eventIds": ["gap/A-B"],
+              "zh": "左侧已达标，",
+              "en": "The gap on the left now meets the minimum. "
+            },
+            {
+              "id": "right",
+              "eventIds": ["gap/B-D"],
+              "zh": "右侧只剩 1。",
+              "en": "Only one unit remains on the right. "
+            },
+            {
+              "id": "total",
+              "compareRevision": 0,
+              "eventIds": ["width/D", "gap/A-B", "gap/B-D"],
+              "zh": "违规总数和开始时相同。",
+              "en": "The violation count is the same as at the start."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "xB": 11,
+      "gaps": [
+        1,
+        3
+      ],
+      "markers": [
+        "width/D",
+        "gap/A-B"
+      ]
+    },
+    {
+      "xB": 12,
+      "gaps": [
+        2,
+        2
+      ],
+      "markers": [
+        "width/D"
+      ]
+    },
+    {
+      "xB": 13,
+      "gaps": [
+        3,
+        1
+      ],
+      "markers": [
+        "width/D",
+        "gap/B-D"
+      ]
+    }
+  ],
+  "countLesson": {
+    "title": "两条违规就涉及两个图形吗？",
+    "durationGoalSeconds": 30,
+    "fromRevision": 0,
+    "toRevision": 2,
+    "lines": [
+      {
+        "id": "start",
+        "eventIds": [
+          "gap/A-B",
+          "width/D"
+        ],
+        "zh": "A 和 B 太近，D 太窄。两条违规，涉及三个图形。",
+        "en": "A and B are too close. D is too narrow. Two violations involve three shapes. "
+      },
+      {
+        "id": "predict",
+        "eventIds": [],
+        "pauseMs": 1500,
+        "zh": "把 B 移到十三。还是两条违规。还涉及三个图形吗？",
+        "en": "Move B to thirteen. Still two violations. Are three shapes still involved? "
+      },
+      {
+        "id": "measure",
+        "eventIds": [
+          "gap/B-D",
+          "width/D"
+        ],
+        "zh": "右边只剩一格。B 和 D 太近，D 也太窄。",
+        "en": "Only one unit remains on the right. B and D are too close. D is too narrow. "
+      },
+      {
+        "id": "group",
+        "eventIds": [
+          "gap/B-D",
+          "width/D"
+        ],
+        "zh": "D 出现两次，数图形时只算一次。答案是两个。",
+        "en": "D appears twice. Count it once. Only two shapes are involved."
+      }
+    ],
+    "checks": [
+      {
+        "revision": 0,
+        "records": 2,
+        "shapes": [
+          "A",
+          "B",
+          "D"
+        ]
+      },
+      {
+        "revision": 2,
+        "records": 2,
+        "shapes": [
+          "B",
+          "D"
+        ]
+      },
+      {
+        "revision": 1,
+        "records": 1,
+        "shapes": [
+          "D"
+        ]
+      }
+    ]
+  }
+}

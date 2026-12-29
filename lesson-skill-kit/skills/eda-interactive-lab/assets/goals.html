@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扇出练习</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f2;color:#162d39;font:16px/1.5 system-ui,"PingFang SC",sans-serif}
+main{max-width:920px;margin:auto;padding:26px 18px}
+header,nav,footer,.switch,dl>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:clamp(23px,4vw,34px);line-height:1.21;margin:8px 0}
+p,dl{margin:0}
+small{color:#146454;font-weight:700;letter-spacing:.07em}
+button{font:inherit;font-weight:650;background:white;color:#173747;cursor:pointer;border:1px solid #a7bfba;border-radius:10px;padding:8px 12px;min-height:42px}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible{outline:3px solid #c85e00;outline-offset:3px}
+#lang{white-space:nowrap;align-self:flex-start}
+nav{margin:20px 0 10px}
+nav button{flex:1;align-self:stretch}
+[aria-pressed=true],#check{background:#075e52;color:#fff;border-color:#075e52}
+section{display:grid;grid-template-columns:1fr 1.06fr;gap:16px}
+article{border-radius:16px;padding:20px;background:white;border:1px solid #d7e3dd;min-width:0}
+#graphic{background:#102d3b;color:white;border:none}
+#how{font-size:15px;color:#d6e8e4}
+#net{margin:10px auto;max-width:330px;position:relative}
+#loads{position:relative;z-index:1;display:grid;justify-content:center;gap:6px}
+#loads button{padding:1px 4px;min-width:84px;font-size:15px}
+#loads button[data-side=A]{background:#baf6df}
+#loads button[data-side=B]{background:#ffdcad}
+#loads button:hover{border:2px solid white}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.switch{justify-content:center;gap:14px;font-weight:650;font-variant-numeric:tabular-nums}
+#dA{color:#baf6df}#dB{color:#ffdcad}
+dt{font-weight:500}
+dd{margin:0;text-align:right;font-weight:750}
+dl>div{padding:9px 0;border-bottom:1px solid #e2e9e5}
+#target{font-weight:650;margin:6px 0}
+#reason{padding:11px 12px;background:#eef5ef;border-radius:9px;margin:12px 0;font-size:15px}
+[data-yes=true]{color:#006355}
+[data-yes=false]{color:#9c3e12}
+footer button{flex:auto}
+#score{font-weight:650}
+aside{margin-top:16px;color:#415564;font-size:14px}
+@media(max-width:690px){
+ main{max-width:520px;padding:15px 10px}
+ section{grid-template-columns:1fr;gap:10px}
+ article{padding:14px}
+ nav{margin-top:12px}button{font-size:15px;padding:7px 8px}
+}
+</style>
+</head>
+<body><main>
+<header><div><small id="subject"></small><h1 id="title"></h1></div><button id="lang"></button></header>
+<p id="intro"></p>
+<nav><button id="fault"></button><button id="fix"></button></nav>
+<section>
+<article id="graphic"><p id="how"></p>
+<div id="net"><svg viewBox="0 0 300 282" preserveAspectRatio="none" aria-hidden="true"></svg><div id="loads"></div></div>
+<div class="switch"><span id="dA"></span><span id="dB"></span></div></article>
+<article>
+<small id="label"></small><p id="target"></p>
+<div role="status" aria-atomic="true">
+<dl>
+<div><dt id="meas"></dt><dd id="reading"></dd></div>
+<div><dt id="limit"></dt><dd id="rule"></dd></div>
+<div><dt id="achieve"></dt><dd id="goal"></dd></div>
+<div><dt id="mark"></dt><dd id="score"></dd></div>
+</dl>
+<p id="reason"></p></div>
+<footer><button id="check"></button><button id="undo"></button><button id="reset"></button></footer></article>
+</section>
+<aside id="note"></aside>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+let en=false, state={links:'AAABBB',repair:false,checked:false}
+const stack=[], t=(zh,eng)=>en?eng:zh
+const say=(id,zh,eng)=>$(id).textContent=t(zh,eng)
+function change(patch){
+ stack.push(state)
+ state={...state,checked:false,...patch}
+ render()
+}
+for(let i=0;i<6;i++){
+ const b=document.createElement('button')
+ b.id='L'+(i+1)
+ b.onclick=()=>{
+  const v=state.links
+  change({links:v.slice(0,i)+(v[i]==='A'?'B':'A')+v.slice(i+1)})
+ }
+ $('loads').append(b)
+}
+function render(){
+ const {links,repair,checked}=state
+ const a=links.split('A').length-1,b=6-a
+ const over=Math.max(a,b)-3, hot=a>b?'A':'B'
+ const valid=over===0,met=repair?valid:over===1
+ document.documentElement.lang=en?'en':'zh-CN'
+ say('lang','English','中文')
+ say('subject','数字电路　/　扇出','LOGIC   /   FANOUT')
+ say('title','超限也能得分吗？','Can an overload earn a point?')
+ document.title=$('title').textContent
+ say('intro','两个等效缓冲器 A、B 共带六个负载。每个最多带三个。','Two equivalent buffers share six loads. Each may drive at most three.')
+ say('fault','构造反例','Create a fault')
+ say('fix','修复电路','Repair')
+ $('fault').setAttribute('aria-pressed',String(!repair))
+ $('fix').setAttribute('aria-pressed',String(repair))
+ say('how','点一下负载，把它换接到另一侧。','Select a load to move it to the other side.')
+ let paths=''
+ for(let i=0;i<6;i++){
+  const side=links[i],other=side==='A'?'B':'A'
+  const btn=$('L'+(i+1))
+  btn.dataset.side=side
+  btn.textContent=btn.id+' · '+side
+  btn.setAttribute('aria-label',t(btn.id+' 接 '+side+'，点按换到 '+other,btn.id+' on '+side+', switch to '+other))
+  const x=side==='A'?48:252,y=21+i*48
+  paths+='<path d="M'+x+' 141V'+y+'H150" stroke="'+(side==='A'?'#94e3cc':'#ffc377')+'" fill="none" stroke-width="3"/>'
+ }
+ $('net').querySelector('svg').innerHTML=paths+
+ '<path d="M12 121V161L48 141Z" fill="#94e3cc"/><path d="M288 121V161L252 141Z" fill="#ffc377"/>'+
+ '<g text-anchor="middle" fill="white" font-size="18" font-weight="700"><text x="23" y="109">A</text><text x="277" y="109">B</text></g>'
+ $('dA').textContent='A   '+a+' / 3'
+ $('dB').textContent='B   '+b+' / 3'
+ say('label','本次任务','CURRENT TASK')
+ $('target').textContent=repair?t('让两个缓冲器都不超限。','Keep both buffers within the limit.'):
+ t('让一个缓冲器恰好多带一个负载。','Exceed the limit by exactly one load on either buffer.')
+ say('meas','实际扇出','Fanout')
+ $('reading').textContent='A '+a+' · B '+b
+ say('limit','扇出检查','Fanout rule')
+ $('rule').textContent=valid?t('通过','Pass'):t(hot+' 超限 '+over,hot+' over by '+over)
+ $('rule').dataset.yes=String(valid)
+ say('achieve','任务条件','Task condition')
+ $('goal').textContent=met?t('已满足','Met'):t('未满足','Not met')
+ $('goal').dataset.yes=String(met)
+ say('mark','本次得分','This attempt')
+ $('score').textContent=checked?(met?'1 / 1':'0 / 1'):t('未提交','Not submitted')
+ const src=over?hot:t('任一侧','either side')
+ $('reason').textContent=met?
+   (valid?t('两侧都刚好带三个。','Both buffers drive exactly three.'):t(hot+' 带四个，超过上限一个。反例成立。',hot+' drives four, one over the limit. The fault is intentional.')):
+   (valid?t('先猜一下。从任一侧移走一个，哪边会超限？','Predict the overloaded side after moving one load.'):
+     t('试着从 '+src+' 移走一个负载，再看两边的扇出。','Move one load away from '+src+' and compare both fanouts.'))
+ say('check','提交','Submit')
+ say('undo','撤销','Undo')
+ $('undo').disabled=!stack.length
+ say('reset','重来','Restart')
+ say('note','此无声练习只计负载个数。切换任务保留接线并清除本次分数。','This silent model counts loads only. Changing tasks keeps the wiring and clears the score.')
+}
+$('lang').onclick=()=>{en=!en;render()}
+$('fault').onclick=()=>{if(state.repair)change({repair:false})}
+$('fix').onclick=()=>{if(!state.repair)change({repair:true})}
+$('check').onclick=()=>{state={...state,checked:true};render()}
+$('undo').onclick=()=>{state=stack.pop();render()}
+$('reset').onclick=()=>{state={links:'AAABBB',repair:false,checked:false};stack.length=0;render()}
+render()
+</script></body></html>

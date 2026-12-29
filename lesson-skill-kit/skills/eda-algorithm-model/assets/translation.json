@@ -1,0 +1,13 @@
+{
+  "before": [
+    {"id":"A", "x0":0, "y0":0, "x1":3, "y1":2},
+    {"id":"B", "x0":5, "y0":0, "x1":8, "y1":2}
+  ],
+  "origins": {"A":[1,0]},
+  "after": [
+    {"id":"B", "x0":5, "y0":0, "x1":8, "y1":2},
+    {"id":"A", "x0":1, "y0":0, "x1":4, "y1":2}
+  ],
+  "expectedChecks": {"width:A":3, "gap:A:B":1, "fits:A":true, "clear:A:B":true},
+  "actualChecks": {"width:A":3, "gap:A:B":1, "fits:A":true, "clear:A:B":true}
+}
