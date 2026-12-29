@@ -1,0 +1,119 @@
+00:00    Do the counts prove it?
+Each dot marks a connection. Two transistors and four nets. Are those counts enough to verify the wiring?
+
+00:08    Intent and implementation
+Read the intended connections from the schematic. Compare them with the actual layout wiring.
+
+00:13    Identify the ports
+This is an inverter. Its input is a and its output is y. The other two ports supply power and ground.
+
+00:19    Schematic targets
+In the schematic, both gates share the input. Both drains share the output. Do the sources also share a net? The upper source goes to ground. The lower source goes to power. Check each layout pin against its own target.
+
+00:34    One pin, one edge
+Devices and nets become nodes. Link the first transistor to the input. Label that edge G for gate.
+
+00:40    Build all six edges
+Each transistor contributes one edge per pin. Even on a shared input the gates contribute two separate edges. That makes six edges in all.
+
+00:49    Count nodes and edges
+Combine port names with the nets referenced by the pins. Keep each name once. Six pin edges lead to four distinct nets.
+
+00:56    Nine layout shapes
+The layout contains two diffusion regions, a polysilicon strip, two implant markers and four metal shapes. Nine shapes in total.
+
+01:05    Identify the devices
+The device labels identify one N-channel and one P-channel transistor.
+
+01:10    Two devices share a strip
+The devices share polysilicon. Each has its own diffusion and implant labels.
+
+01:15    Extract the net list
+The input polysilicon and metal share one net. Four nets appear in the layout.
+
+01:20    Read a layout edge
+The net list tells us which nets exist. We still have to read the pin records to see that X0.G maps to input A.
+
+01:27    Draw the layout graph
+Draw an edge for each pin. Move a dot on the left. Which edge changes on the right?
+
+01:33    Count incident edges
+Focus on input A. Count the dots in that column. 2 pins connect to this net.
+
+01:37    Bind the names
+Two tables translate layout device names and net names to schematic names.
+
+01:42    Two lookups, same pin
+Look up the device for the gate of X 0. Keep its pin name. Use the second table to map the attached net to input A.
+
+01:50    Check the device types
+Both pairs agree on type. We still need to check their pins.
+
+01:54    What if types differ?
+Suppose the first transistor were paired with the opposite type. The comparator would record a type error and skip the pins of that pair.
+
+02:02    Enough to declare a pass?
+The actual binding table resolves every name, and both types match. What evidence do we still need before declaring a pass?
+
+02:11    Why take the union?
+Take the union of pin names to catch pins present on just one side.
+
+02:16    A missing pin
+Suppose a layout source pin were missing. The union would still include S. One lookup would be empty, so the comparator would report a missing pin.
+
+02:24    Trace a pin
+Follow the gate of X 0. It reaches input A. The schematic calls for input A. This pin passes.
+
+02:30    Two comparison branches
+Both pins exist. The mapped net equals the expected net, so insert this layout net into the matched set.
+
+02:37    Different source targets
+The two gates share a target, but the sources have different targets. The first needs ground and the second needs power. 0 source errors.
+
+02:45    Check every pin
+For each transistor check the drain, gate and source in order. All six pins have now been checked. No differences found.
+
+02:53    Build a set of nets
+Consider the pins that passed. Insert each net only once. 6 successful checks give 4 distinct nets.
+
+02:59    What if a net loses all pins?
+Suppose we move the upper source from ground to power. Does ground still count with no pins on it? Five pins match. They use only three distinct nets. Both names for ground still exist. The binding adds it back. Three plus one gives four nets. The source error still stands.
+
+03:17    Where do the counts come from?
+Check the schematic and recognition counts. For check six, we extracted 4 nets against a target of 4. Now check how many devices and nets matched.
+
+03:27    Combine ten conditions
+Check nine asks for zero differences. Check ten requires the comparator to pass. The engine combines all ten with a logical AND. Every check must pass.
+
+03:37    Change one gate
+Move the first gate from input to output. Before checking the final verdict, predict which counts will change.
+
+03:45    Find the actual destination
+X0.G maps to output Y. Its target is input A. The difference produces a net mismatch.
+
+03:51    How are matches counted?
+The layout still has six edges. Both names in each net binding still exist. That is why the matched net count stays at four.
+
+03:58    Swap the gate connections
+Now swap the two gate connections. The schematic requires both gates on the input. Which gates belong in the error report?
+
+04:08    From errors to the verdict
+The first gate is fixed, but now the second gate reaches the output. There is still one error. The last two checks fail, so eight of ten pass.
+
+04:17    Repair and recheck
+Reconnect the second gate to the input. Check all six pins again. The difference count drops from one to zero. The engine passes again.
+
+04:25    Swap both sources
+Swap both sources. Ground and power still have one connection each. How many differences will be reported?
+
+04:33    Pin errors and passed checks
+Both sources are reversed. Yet every column count agrees. With one more wrong pin, does the score drop from eight to seven? One wrong gate or two wrong sources. Both have a nonzero error count, so both pass just eight checks.
+
+04:48    Repair one pin at a time
+Predict the score after one repair. Ground the upper source. Two pins on ground, none on power. One error remains. The last two checks fail, so eight pass. Return the lower source to power. Zero errors. All ten pass.
+
+05:04    Case-specific targets
+Must every circuit have two transistors? Choose the reference for that circuit.
+
+05:09    Read the verdict
+This example passes. Its devices and nets were annotated in advance. A real layout requires fresh recognition and extraction.

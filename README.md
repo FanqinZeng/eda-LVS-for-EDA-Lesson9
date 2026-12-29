@@ -2,9 +2,27 @@
 
 **四条网都能匹配，接线就正确吗？** 沿着一个栅极，从版图查到原理图，再看 LVS 引擎怎样核对六个引脚、九个基准数值和最终比较结果。
 
+**[打开在线课堂](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/)** · [English](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/?lang=en) · [中文讲义](./zh-guide.pdf) · [中文课件](./zh-slides.pdf) · [English guide](./en-guide.pdf) · [English slides](./en-slides.pdf)
+
 [下载完整课程](https://github.com/FanqinZeng/eda-LVS-for-EDA-Lesson9/archive/refs/heads/main.zip) · [中文视频，约 6 分钟](./lesson.mp4) · [中文配音](./zh.mp3) · [English audio](./en.mp3)
 
 完整解压后，用浏览器打开 [index.html](./index.html)，保留同目录的音视频。MP4 展示原例。要自己接线，请在网页中把引脚亮点横拖到目标网络列。松手后，后续动画、字幕和讲解会按新接线更新。改动后的配音使用系统朗读，设备不支持时可看字幕。
+
+## 课程导航
+
+[01 课程概览](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#overview) · [02 交互视频](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#video) · [03 图文精讲](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#lesson) · [04 算法演示台](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#steps-demo) · [05 自由实验室](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#free-lab)
+
+[06 分级挑战](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#challenges) · [07 在线编程](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#code) · [08 课后自测](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#quiz) · [09 知识总结](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#summary) · [10 资源中心](https://fanqinzeng.github.io/eda-LVS-for-EDA-Lesson9/#resources)
+
+直接进入图文精讲可从头手算。算法演示台可以来回单步，观察伪代码、图形与中间量一起变化。自由实验室能从主课读取当前设计，固定参照，再把结果送回播放器续讲。四级挑战和八题自测单独计分，选错后可以回看相关讲解。课堂笔记与编程草稿保存在本机浏览器中。
+
+## 编程与离线练习
+
+在线课堂首次运行时按需加载本站的 Python 运行时。起始程序故意保留两处待修复的判断。可把自由实验室的输入加入测试。参考程序、练习、原始算例和字幕可在资源中心下载。
+
+在解压后的目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 [本机课程](http://127.0.0.1:8000/) 即可使用浏览器编程环境。也可以用 Python 3.9 或更新版本直接执行 [练习](./coding/practice.py) 与 [参考解](./coding/solution.py)。双击 HTML 时，浏览器会限制编程运行时的加载，其他教学活动可直接使用。
+
+运行环境采用 [Pyodide](./coding/pyodide/README.txt)，附 [MPL 2.0](./coding/pyodide/LICENSE) 与 [CPython 许可](./coding/pyodide/LICENSE-CPython.txt)。
 
 ## 只改一根线
 
