@@ -1,0 +1,1256 @@
+{
+  "sampleRate": 24000,
+  "fps": 24,
+  "samples": 7637909,
+  "durationSeconds": 318.24620833333336,
+  "frameCount": 7638,
+  "chapters": [
+    {
+      "title": "Do the counts prove it?",
+      "sceneId": "predict",
+      "startMs": 0,
+      "firstFrame": 0
+    },
+    {
+      "title": "Intent and implementation",
+      "sceneId": "purpose",
+      "startMs": 8046,
+      "firstFrame": 193
+    },
+    {
+      "title": "Identify the ports",
+      "sceneId": "ports",
+      "startMs": 13565,
+      "firstFrame": 326
+    },
+    {
+      "title": "Schematic targets",
+      "sceneId": "schematic",
+      "startMs": 19663,
+      "firstFrame": 472
+    },
+    {
+      "title": "One pin, one edge",
+      "sceneId": "schEdge",
+      "startMs": 34224,
+      "firstFrame": 821
+    },
+    {
+      "title": "Build all six edges",
+      "sceneId": "schGraph",
+      "startMs": 40718,
+      "firstFrame": 977
+    },
+    {
+      "title": "Count nodes and edges",
+      "sceneId": "inventory",
+      "startMs": 49174,
+      "firstFrame": 1180
+    },
+    {
+      "title": "Nine layout shapes",
+      "sceneId": "layers",
+      "startMs": 56792,
+      "firstFrame": 1363
+    },
+    {
+      "title": "Identify the devices",
+      "sceneId": "recognize",
+      "startMs": 65422,
+      "firstFrame": 1570
+    },
+    {
+      "title": "Two devices share a strip",
+      "sceneId": "deviceShapes",
+      "startMs": 70349,
+      "firstFrame": 1688
+    },
+    {
+      "title": "Extract the net list",
+      "sceneId": "extract",
+      "startMs": 75517,
+      "firstFrame": 1812
+    },
+    {
+      "title": "Read a layout edge",
+      "sceneId": "layEdge",
+      "startMs": 80423,
+      "firstFrame": 1930
+    },
+    {
+      "title": "Draw the layout graph",
+      "sceneId": "layGraph",
+      "startMs": 87665,
+      "firstFrame": 2104
+    },
+    {
+      "title": "Count incident edges",
+      "sceneId": "degree",
+      "startMs": 93022,
+      "firstFrame": 2233
+    },
+    {
+      "title": "Bind the names",
+      "sceneId": "bind",
+      "startMs": 97839,
+      "firstFrame": 2348
+    },
+    {
+      "title": "Two lookups, same pin",
+      "sceneId": "translate",
+      "startMs": 102824,
+      "firstFrame": 2468
+    },
+    {
+      "title": "Check the device types",
+      "sceneId": "match",
+      "startMs": 110522,
+      "firstFrame": 2653
+    },
+    {
+      "title": "What if types differ?",
+      "sceneId": "typeGuard",
+      "startMs": 114565,
+      "firstFrame": 2750
+    },
+    {
+      "title": "Enough to declare a pass?",
+      "sceneId": "ready",
+      "startMs": 122205,
+      "firstFrame": 2933
+    },
+    {
+      "title": "Why take the union?",
+      "sceneId": "pinset",
+      "startMs": 131704,
+      "firstFrame": 3161
+    },
+    {
+      "title": "A missing pin",
+      "sceneId": "missing",
+      "startMs": 136154,
+      "firstFrame": 3268
+    },
+    {
+      "title": "Trace a pin",
+      "sceneId": "trace",
+      "startMs": 144466,
+      "firstFrame": 3467
+    },
+    {
+      "title": "Two comparison branches",
+      "sceneId": "decision",
+      "startMs": 150712,
+      "firstFrame": 3617
+    },
+    {
+      "title": "Different source targets",
+      "sceneId": "sources",
+      "startMs": 157518,
+      "firstFrame": 3780
+    },
+    {
+      "title": "Check every pin",
+      "sceneId": "scan",
+      "startMs": 165612,
+      "firstFrame": 3975
+    },
+    {
+      "title": "Build a set of nets",
+      "sceneId": "netSet",
+      "startMs": 173282,
+      "firstFrame": 4159
+    },
+    {
+      "title": "What if a net loses all pins?",
+      "sceneId": "netFill",
+      "startMs": 179844,
+      "firstFrame": 4316
+    },
+    {
+      "title": "Where do the counts come from?",
+      "sceneId": "golden",
+      "startMs": 197929,
+      "firstFrame": 4750
+    },
+    {
+      "title": "Combine ten conditions",
+      "sceneId": "gate",
+      "startMs": 207652,
+      "firstFrame": 4984
+    },
+    {
+      "title": "Change one gate",
+      "sceneId": "fault",
+      "startMs": 217509,
+      "firstFrame": 5220
+    },
+    {
+      "title": "Find the actual destination",
+      "sceneId": "faultTrace",
+      "startMs": 225480,
+      "firstFrame": 5412
+    },
+    {
+      "title": "How are matches counted?",
+      "sceneId": "faultCount",
+      "startMs": 231344,
+      "firstFrame": 5552
+    },
+    {
+      "title": "Swap the gate connections",
+      "sceneId": "faultReport",
+      "startMs": 238890,
+      "firstFrame": 5733
+    },
+    {
+      "title": "From errors to the verdict",
+      "sceneId": "faultGolden",
+      "startMs": 248131,
+      "firstFrame": 5955
+    },
+    {
+      "title": "Repair and recheck",
+      "sceneId": "repair",
+      "startMs": 257164,
+      "firstFrame": 6172
+    },
+    {
+      "title": "Swap both sources",
+      "sceneId": "swap",
+      "startMs": 265627,
+      "firstFrame": 6375
+    },
+    {
+      "title": "Pin errors and passed checks",
+      "sceneId": "swapProof",
+      "startMs": 273780,
+      "firstFrame": 6571
+    },
+    {
+      "title": "Repair one pin at a time",
+      "sceneId": "restorePair",
+      "startMs": 288867,
+      "firstFrame": 6933
+    },
+    {
+      "title": "Case-specific targets",
+      "sceneId": "limits",
+      "startMs": 304997,
+      "firstFrame": 7320
+    },
+    {
+      "title": "Read the verdict",
+      "sceneId": "scope",
+      "startMs": 309837,
+      "firstFrame": 7436
+    }
+  ],
+  "cues": [
+    {
+      "cueId": "predict",
+      "sceneId": "predict",
+      "eventIds": [],
+      "startSample": 0,
+      "speechSamples": 153503,
+      "stopSample": 193103,
+      "firstFrame": 0,
+      "stopFrame": 193,
+      "caption": "Each dot marks a connection. Two transistors and four nets. Are those counts enough to verify the wiring?"
+    },
+    {
+      "cueId": "purpose",
+      "sceneId": "purpose",
+      "eventIds": [],
+      "startSample": 193103,
+      "speechSamples": 122382,
+      "stopSample": 325565,
+      "firstFrame": 193,
+      "stopFrame": 326,
+      "caption": "Read the intended connections from the schematic. Compare them with the actual layout wiring."
+    },
+    {
+      "cueId": "ports",
+      "sceneId": "ports",
+      "eventIds": [],
+      "startSample": 325565,
+      "speechSamples": 136276,
+      "stopSample": 471921,
+      "firstFrame": 326,
+      "stopFrame": 472,
+      "caption": "This is an inverter. Its input is a and its output is y. The other two ports supply power and ground."
+    },
+    {
+      "cueId": "schematic",
+      "sceneId": "schematic",
+      "eventIds": [],
+      "startSample": 471921,
+      "speechSamples": 339383,
+      "stopSample": 821384,
+      "firstFrame": 472,
+      "stopFrame": 821,
+      "caption": "In the schematic, both gates share the input. Both drains share the output. Do the sources also share a net? The upper source goes to ground. The lower source goes to power. Check each layout pin against its own target.",
+      "recordedParts": [
+        {
+          "id": "gate",
+          "caption": "In the schematic, both gates share the input. ",
+          "offset": 0,
+          "speechSamples": 66126
+        },
+        {
+          "id": "drain",
+          "caption": "Both drains share the output. ",
+          "offset": 66126,
+          "speechSamples": 43831
+        },
+        {
+          "id": "ask",
+          "caption": "Do the sources also share a net? ",
+          "offset": 109957,
+          "speechSamples": 51242
+        },
+        {
+          "id": "ground",
+          "caption": "The upper source goes to ground. ",
+          "offset": 185199,
+          "speechSamples": 46953
+        },
+        {
+          "id": "power",
+          "caption": "The lower source goes to power. ",
+          "offset": 232152,
+          "speechSamples": 44734
+        },
+        {
+          "id": "compare",
+          "caption": "Check each layout pin against its own target.",
+          "offset": 276886,
+          "speechSamples": 62497
+        }
+      ],
+      "recordedStarts": {
+        "gate": 0,
+        "drain": 66126,
+        "ask": 109957,
+        "ground": 185199,
+        "power": 232152,
+        "compare": 276886
+      },
+      "phrases": [
+        {
+          "id": "gate",
+          "text": [
+            "看原理图，两只管子的栅极都接输入。",
+            "In the schematic, both gates share the input. "
+          ],
+          "at": [
+            0.0,
+            0.0
+          ],
+          "firstFrame": 1,
+          "until": [
+            0.20528304624082222,
+            0.18922174879744064
+          ]
+        },
+        {
+          "id": "drain",
+          "text": [
+            "两个漏极都接输出。",
+            "Both drains share the output. "
+          ],
+          "at": [
+            0.20528304624082222,
+            0.18922174879744064
+          ],
+          "firstFrame": 91,
+          "until": [
+            0.3150741136174563,
+            0.31464561341257874
+          ]
+        },
+        {
+          "id": "ask",
+          "text": [
+            "猜一猜，两个源极也接同一条网吗？",
+            "Do the sources also share a net? "
+          ],
+          "at": [
+            0.3150741136174563,
+            0.31464561341257874
+          ],
+          "firstFrame": 140,
+          "until": [
+            0.5210508061938538,
+            0.46127630106763806
+          ]
+        },
+        {
+          "id": "ground",
+          "text": [
+            "上管的源极接地。",
+            "The upper source goes to ground. "
+          ],
+          "at": [
+            0.5754544403566159,
+            0.5299530994697579
+          ],
+          "firstFrame": 254,
+          "until": [
+            0.6735419259339858,
+            0.6643106709437051
+          ]
+        },
+        {
+          "id": "power",
+          "text": [
+            "下管的源极接电源。",
+            "The lower source goes to power. "
+          ],
+          "at": [
+            0.6735419259339858,
+            0.6643106709437051
+          ],
+          "firstFrame": 298,
+          "until": [
+            0.792139581590717,
+            0.7923185000987228
+          ]
+        },
+        {
+          "id": "compare",
+          "text": [
+            "这六个目标，留给版图逐脚核对。",
+            "Check each layout pin against its own target."
+          ],
+          "at": [
+            0.792139581590717,
+            0.7923185000987228
+          ],
+          "firstFrame": 350,
+          "until": [
+            0.97715047365164,
+            0.9711557446711097
+          ]
+        }
+      ],
+      "speechEnd": [
+        0.97715047365164,
+        0.9711557446711097
+      ],
+      "captionStopFrame": 432
+    },
+    {
+      "cueId": "schEdge",
+      "sceneId": "schEdge",
+      "eventIds": [],
+      "startSample": 821384,
+      "speechSamples": 145772,
+      "stopSample": 977236,
+      "firstFrame": 821,
+      "stopFrame": 977,
+      "caption": "Devices and nets become nodes. Link the first transistor to the input. Label that edge G for gate."
+    },
+    {
+      "cueId": "schGraph",
+      "sceneId": "schGraph",
+      "eventIds": [],
+      "startSample": 977236,
+      "speechSamples": 192861,
+      "stopSample": 1180177,
+      "firstFrame": 977,
+      "stopFrame": 1180,
+      "caption": "Each transistor contributes one edge per pin. Even on a shared input the gates contribute two separate edges. That makes six edges in all."
+    },
+    {
+      "cueId": "inventory",
+      "sceneId": "inventory",
+      "eventIds": [],
+      "startSample": 1180177,
+      "speechSamples": 172756,
+      "stopSample": 1363013,
+      "firstFrame": 1180,
+      "stopFrame": 1363,
+      "caption": "Combine port names with the nets referenced by the pins. Keep each name once. Six pin edges lead to four distinct nets."
+    },
+    {
+      "cueId": "layers",
+      "sceneId": "layers",
+      "eventIds": [],
+      "startSample": 1363013,
+      "speechSamples": 197029,
+      "stopSample": 1570122,
+      "firstFrame": 1363,
+      "stopFrame": 1570,
+      "caption": "The layout contains two diffusion regions, a polysilicon strip, two implant markers and four metal shapes. Nine shapes in total."
+    },
+    {
+      "cueId": "recognize",
+      "sceneId": "recognize",
+      "eventIds": [],
+      "startSample": 1570122,
+      "speechSamples": 108184,
+      "stopSample": 1688386,
+      "firstFrame": 1570,
+      "stopFrame": 1688,
+      "caption": "The device labels identify one N-channel and one P-channel transistor."
+    },
+    {
+      "cueId": "deviceShapes",
+      "sceneId": "deviceShapes",
+      "eventIds": [],
+      "startSample": 1688386,
+      "speechSamples": 113944,
+      "stopSample": 1812410,
+      "firstFrame": 1688,
+      "stopFrame": 1812,
+      "caption": "The devices share polysilicon. Each has its own diffusion and implant labels."
+    },
+    {
+      "cueId": "extract",
+      "sceneId": "extract",
+      "eventIds": [],
+      "startSample": 1812410,
+      "speechSamples": 107661,
+      "stopSample": 1930151,
+      "firstFrame": 1812,
+      "stopFrame": 1930,
+      "caption": "The input polysilicon and metal share one net. Four nets appear in the layout."
+    },
+    {
+      "cueId": "layEdge",
+      "sceneId": "layEdge",
+      "eventIds": [],
+      "startSample": 1930151,
+      "speechSamples": 163728,
+      "stopSample": 2103959,
+      "firstFrame": 1930,
+      "stopFrame": 2104,
+      "caption": "The net list tells us which nets exist. We still have to read the pin records to see that X0.G maps to input A."
+    },
+    {
+      "cueId": "layGraph",
+      "sceneId": "layGraph",
+      "eventIds": [],
+      "startSample": 2103959,
+      "speechSamples": 118480,
+      "stopSample": 2232519,
+      "firstFrame": 2104,
+      "stopFrame": 2233,
+      "caption": "Draw an edge for each pin. Move a dot on the left. Which edge changes on the right?"
+    },
+    {
+      "cueId": "degree",
+      "sceneId": "degree",
+      "eventIds": [],
+      "startSample": 2232519,
+      "speechSamples": 105547,
+      "stopSample": 2348146,
+      "firstFrame": 2233,
+      "stopFrame": 2348,
+      "caption": "Focus on input A. Count the dots in that column. 2 pins connect to this net."
+    },
+    {
+      "cueId": "bind",
+      "sceneId": "bind",
+      "eventIds": [],
+      "startSample": 2348146,
+      "speechSamples": 109542,
+      "stopSample": 2467768,
+      "firstFrame": 2348,
+      "stopFrame": 2468,
+      "caption": "Two tables translate layout device names and net names to schematic names."
+    },
+    {
+      "cueId": "translate",
+      "sceneId": "translate",
+      "eventIds": [],
+      "startSample": 2467768,
+      "speechSamples": 174671,
+      "stopSample": 2652519,
+      "firstFrame": 2468,
+      "stopFrame": 2653,
+      "caption": "Look up the device for the gate of X 0. Keep its pin name. Use the second table to map the attached net to input A."
+    },
+    {
+      "cueId": "match",
+      "sceneId": "match",
+      "eventIds": [],
+      "startSample": 2652519,
+      "speechSamples": 86970,
+      "stopSample": 2749569,
+      "firstFrame": 2653,
+      "stopFrame": 2750,
+      "caption": "Both pairs agree on type. We still need to check their pins."
+    },
+    {
+      "cueId": "typeGuard",
+      "sceneId": "typeGuard",
+      "eventIds": [],
+      "startSample": 2749569,
+      "speechSamples": 173277,
+      "stopSample": 2932926,
+      "firstFrame": 2750,
+      "stopFrame": 2933,
+      "caption": "Suppose the first transistor were paired with the opposite type. The comparator would record a type error and skip the pins of that pair."
+    },
+    {
+      "cueId": "ready",
+      "sceneId": "ready",
+      "eventIds": [],
+      "startSample": 2932926,
+      "speechSamples": 181163,
+      "stopSample": 3160889,
+      "firstFrame": 2933,
+      "stopFrame": 3161,
+      "caption": "The actual binding table resolves every name, and both types match. What evidence do we still need before declaring a pass?"
+    },
+    {
+      "cueId": "pinset",
+      "sceneId": "pinset",
+      "eventIds": [],
+      "startSample": 3160889,
+      "speechSamples": 96718,
+      "stopSample": 3267687,
+      "firstFrame": 3161,
+      "stopFrame": 3268,
+      "caption": "Take the union of pin names to catch pins present on just one side."
+    },
+    {
+      "cueId": "missing",
+      "sceneId": "missing",
+      "eventIds": [],
+      "startSample": 3267687,
+      "speechSamples": 189409,
+      "stopSample": 3467176,
+      "firstFrame": 3268,
+      "stopFrame": 3467,
+      "caption": "Suppose a layout source pin were missing. The union would still include S. One lookup would be empty, so the comparator would report a missing pin."
+    },
+    {
+      "cueId": "trace",
+      "sceneId": "trace",
+      "eventIds": [],
+      "startSample": 3467176,
+      "speechSamples": 139823,
+      "stopSample": 3617079,
+      "firstFrame": 3467,
+      "stopFrame": 3617,
+      "caption": "Follow the gate of X 0. It reaches input A. The schematic calls for input A. This pin passes."
+    },
+    {
+      "cueId": "decision",
+      "sceneId": "decision",
+      "eventIds": [],
+      "startSample": 3617079,
+      "speechSamples": 153265,
+      "stopSample": 3780424,
+      "firstFrame": 3617,
+      "stopFrame": 3780,
+      "caption": "Both pins exist. The mapped net equals the expected net, so insert this layout net into the matched set."
+    },
+    {
+      "cueId": "sources",
+      "sceneId": "sources",
+      "eventIds": [],
+      "startSample": 3780424,
+      "speechSamples": 184184,
+      "stopSample": 3974688,
+      "firstFrame": 3780,
+      "stopFrame": 3975,
+      "caption": "The two gates share a target, but the sources have different targets. The first needs ground and the second needs power. 0 source errors."
+    },
+    {
+      "cueId": "scan",
+      "sceneId": "scan",
+      "eventIds": [],
+      "startSample": 3974688,
+      "speechSamples": 173991,
+      "stopSample": 4158759,
+      "firstFrame": 3975,
+      "stopFrame": 4159,
+      "caption": "For each transistor check the drain, gate and source in order. All six pins have now been checked. No differences found."
+    },
+    {
+      "cueId": "netSet",
+      "sceneId": "netSet",
+      "eventIds": [],
+      "startSample": 4158759,
+      "speechSamples": 147408,
+      "stopSample": 4316247,
+      "firstFrame": 4159,
+      "stopFrame": 4316,
+      "caption": "Consider the pins that passed. Insert each net only once. 6 successful checks give 4 distinct nets."
+    },
+    {
+      "cueId": "netFill",
+      "sceneId": "netFill",
+      "eventIds": [],
+      "startSample": 4316247,
+      "speechSamples": 423969,
+      "stopSample": 4750296,
+      "firstFrame": 4316,
+      "stopFrame": 4750,
+      "caption": "Suppose we move the upper source from ground to power. Does ground still count with no pins on it? Five pins match. They use only three distinct nets. Both names for ground still exist. The binding adds it back. Three plus one gives four nets. The source error still stands.",
+      "recordedParts": [
+        {
+          "id": "move",
+          "caption": "Suppose we move the upper source from ground to power. ",
+          "offset": 0,
+          "speechSamples": 72349
+        },
+        {
+          "id": "ask",
+          "caption": "Does ground still count with no pins on it? ",
+          "offset": 72349,
+          "speechSamples": 60140
+        },
+        {
+          "id": "pins",
+          "caption": "Five pins match. They use only three distinct nets. ",
+          "offset": 156489,
+          "speechSamples": 86556
+        },
+        {
+          "id": "bind",
+          "caption": "Both names for ground still exist. The binding adds it back. ",
+          "offset": 243045,
+          "speechSamples": 87787
+        },
+        {
+          "id": "verdict",
+          "caption": "Three plus one gives four nets. The source error still stands.",
+          "offset": 330832,
+          "speechSamples": 93137
+        }
+      ],
+      "recordedStarts": {
+        "move": 0,
+        "ask": 72349,
+        "pins": 156489,
+        "bind": 243045,
+        "verdict": 330832
+      },
+      "phrases": [
+        {
+          "id": "move",
+          "text": [
+            "假设上管源极改接电源。",
+            "Suppose we move the upper source from ground to power. "
+          ],
+          "at": [
+            0.0,
+            0.0
+          ],
+          "firstFrame": 1,
+          "until": [
+            0.14782342542955937,
+            0.16668394582178508
+          ]
+        },
+        {
+          "id": "ask",
+          "text": [
+            "地线没了引脚，还算匹配吗？",
+            "Does ground still count with no pins on it? "
+          ],
+          "at": [
+            0.14782342542955937,
+            0.16668394582178508
+          ],
+          "firstFrame": 67,
+          "until": [
+            0.3063528430652806,
+            0.30523973099811313
+          ]
+        },
+        {
+          "id": "pins",
+          "text": [
+            "五个引脚接对。同名算一次，剩三条网。",
+            "Five pins match. They use only three distinct nets. "
+          ],
+          "at": [
+            0.35958338231282255,
+            0.36053302737709336
+          ],
+          "firstFrame": 163,
+          "until": [
+            0.5869354513173449,
+            0.5599483007678856
+          ]
+        },
+        {
+          "id": "bind",
+          "text": [
+            "绑定表两端都有地线，补回一条。",
+            "Both names for ground still exist. The binding adds it back. "
+          ],
+          "at": [
+            0.5869354513173449,
+            0.5599483007678856
+          ],
+          "firstFrame": 265,
+          "until": [
+            0.7723862141775105,
+            0.7621996594854498
+          ]
+        },
+        {
+          "id": "verdict",
+          "text": [
+            "三加一，仍是四条。源极却接错了。",
+            "Three plus one gives four nets. The source error still stands."
+          ],
+          "at": [
+            0.7723862141775105,
+            0.7621996594854498
+          ],
+          "firstFrame": 349,
+          "until": [
+            0.9776431735160324,
+            0.9767768155208283
+          ]
+        }
+      ],
+      "speechEnd": [
+        0.9776431735160324,
+        0.9767768155208283
+      ],
+      "captionStopFrame": 441
+    },
+    {
+      "cueId": "golden",
+      "sceneId": "golden",
+      "eventIds": [],
+      "startSample": 4750296,
+      "speechSamples": 222956,
+      "stopSample": 4983644,
+      "firstFrame": 4750,
+      "stopFrame": 4984,
+      "caption": "Check the schematic and recognition counts. For check six, we extracted 4 nets against a target of 4. Now check how many devices and nets matched."
+    },
+    {
+      "cueId": "gate",
+      "sceneId": "gate",
+      "eventIds": [],
+      "startSample": 4983644,
+      "speechSamples": 226874,
+      "stopSample": 5220214,
+      "firstFrame": 4984,
+      "stopFrame": 5220,
+      "caption": "Check nine asks for zero differences. Check ten requires the comparator to pass. The engine combines all ten with a logical AND. Every check must pass."
+    },
+    {
+      "cueId": "fault",
+      "sceneId": "fault",
+      "eventIds": [],
+      "startSample": 5220214,
+      "speechSamples": 151715,
+      "stopSample": 5411529,
+      "firstFrame": 5220,
+      "stopFrame": 5412,
+      "caption": "Move the first gate from input to output. Before checking the final verdict, predict which counts will change."
+    },
+    {
+      "cueId": "faultTrace",
+      "sceneId": "faultTrace",
+      "eventIds": [],
+      "startSample": 5411529,
+      "speechSamples": 130656,
+      "stopSample": 5552265,
+      "firstFrame": 5412,
+      "stopFrame": 5552,
+      "caption": "X0.G maps to output Y. Its target is input A. The difference produces a net mismatch."
+    },
+    {
+      "cueId": "faultCount",
+      "sceneId": "faultCount",
+      "eventIds": [],
+      "startSample": 5552265,
+      "speechSamples": 171018,
+      "stopSample": 5733363,
+      "firstFrame": 5552,
+      "stopFrame": 5733,
+      "caption": "The layout still has six edges. Both names in each net binding still exist. That is why the matched net count stays at four."
+    },
+    {
+      "cueId": "faultReport",
+      "sceneId": "faultReport",
+      "eventIds": [],
+      "startSample": 5733363,
+      "speechSamples": 175411,
+      "stopSample": 5955142,
+      "firstFrame": 5733,
+      "stopFrame": 5955,
+      "caption": "Now swap the two gate connections. The schematic requires both gates on the input. Which gates belong in the error report?"
+    },
+    {
+      "cueId": "faultGolden",
+      "sceneId": "faultGolden",
+      "eventIds": [],
+      "startSample": 5955142,
+      "speechSamples": 206583,
+      "stopSample": 6171925,
+      "firstFrame": 5955,
+      "stopFrame": 6172,
+      "caption": "The first gate is fixed, but now the second gate reaches the output. There is still one error. The last two checks fail, so eight of ten pass."
+    },
+    {
+      "cueId": "repair",
+      "sceneId": "repair",
+      "eventIds": [],
+      "startSample": 6171925,
+      "speechSamples": 192901,
+      "stopSample": 6375050,
+      "firstFrame": 6172,
+      "stopFrame": 6375,
+      "caption": "Reconnect the second gate to the input. Check all six pins again. The difference count drops from one to zero. The engine passes again."
+    },
+    {
+      "cueId": "swap",
+      "sceneId": "swap",
+      "eventIds": [],
+      "startSample": 6375050,
+      "speechSamples": 152465,
+      "stopSample": 6570715,
+      "firstFrame": 6375,
+      "stopFrame": 6571,
+      "caption": "Swap both sources. Ground and power still have one connection each. How many differences will be reported?"
+    },
+    {
+      "cueId": "swapProof",
+      "sceneId": "swapProof",
+      "eventIds": [],
+      "startSample": 6570715,
+      "speechSamples": 352023,
+      "stopSample": 6932818,
+      "firstFrame": 6571,
+      "stopFrame": 6933,
+      "caption": "Both sources are reversed. Yet every column count agrees. With one more wrong pin, does the score drop from eight to seven? One wrong gate or two wrong sources. Both have a nonzero error count, so both pass just eight checks.",
+      "recordedParts": [
+        {
+          "id": "pins",
+          "caption": "Both sources are reversed. ",
+          "offset": 0,
+          "speechSamples": 39835
+        },
+        {
+          "id": "counts",
+          "caption": "Yet every column count agrees. ",
+          "offset": 39835,
+          "speechSamples": 48480
+        },
+        {
+          "id": "guess",
+          "caption": "With one more wrong pin, does the score drop from eight to seven? ",
+          "offset": 88315,
+          "speechSamples": 85729
+        },
+        {
+          "id": "score",
+          "caption": "One wrong gate or two wrong sources. Both have a nonzero error count, so both pass just eight checks.",
+          "offset": 198044,
+          "speechSamples": 153979
+        }
+      ],
+      "recordedStarts": {
+        "pins": 0,
+        "counts": 39835,
+        "guess": 88315,
+        "score": 198044
+      },
+      "phrases": [
+        {
+          "id": "pins",
+          "text": [
+            "两个源极都接反了。",
+            "Both sources are reversed. "
+          ],
+          "at": [
+            0.0,
+            0.0
+          ],
+          "firstFrame": 1,
+          "until": [
+            0.12778031475891874,
+            0.11001013523776385
+          ]
+        },
+        {
+          "id": "counts",
+          "text": [
+            "四列脚数却全对。",
+            "Yet every column count agrees. "
+          ],
+          "at": [
+            0.12778031475891874,
+            0.11001013523776385
+          ],
+          "firstFrame": 47,
+          "until": [
+            0.26374146553356426,
+            0.24389469294648208
+          ]
+        },
+        {
+          "id": "guess",
+          "text": [
+            "多错一个引脚，得分会从八降到七吗？",
+            "With one more wrong pin, does the score drop from eight to seven? "
+          ],
+          "at": [
+            0.26374146553356426,
+            0.24389469294648208
+          ],
+          "firstFrame": 96,
+          "until": [
+            0.5199703730104809,
+            0.4806477714904323
+          ]
+        },
+        {
+          "id": "score",
+          "text": [
+            "错一个栅极或两个源极，差异都不为零，两次都过八项。",
+            "One wrong gate or two wrong sources. Both have a nonzero error count, so both pass just eight checks."
+          ],
+          "at": [
+            0.5867981689183921,
+            0.5469272555046493
+          ],
+          "firstFrame": 212,
+          "until": [
+            0.9719323257186773,
+            0.9721626167140289
+          ]
+        }
+      ],
+      "speechEnd": [
+        0.9719323257186773,
+        0.9721626167140289
+      ],
+      "captionStopFrame": 350
+    },
+    {
+      "cueId": "restorePair",
+      "sceneId": "restorePair",
+      "eventIds": [],
+      "startSample": 6932818,
+      "speechSamples": 377037,
+      "stopSample": 7319935,
+      "firstFrame": 6933,
+      "stopFrame": 7320,
+      "caption": "Predict the score after one repair. Ground the upper source. Two pins on ground, none on power. One error remains. The last two checks fail, so eight pass. Return the lower source to power. Zero errors. All ten pass.",
+      "recordedParts": [
+        {
+          "id": "ask",
+          "caption": "Predict the score after one repair. ",
+          "offset": 0,
+          "speechSamples": 53275
+        },
+        {
+          "id": "ground",
+          "caption": "Ground the upper source. ",
+          "offset": 77275,
+          "speechSamples": 36634
+        },
+        {
+          "id": "counts",
+          "caption": "Two pins on ground, none on power. ",
+          "offset": 113909,
+          "speechSamples": 57310
+        },
+        {
+          "id": "partial",
+          "caption": "One error remains. The last two checks fail, so eight pass. ",
+          "offset": 171219,
+          "speechSamples": 102224
+        },
+        {
+          "id": "power",
+          "caption": "Return the lower source to power. ",
+          "offset": 273443,
+          "speechSamples": 46969
+        },
+        {
+          "id": "final",
+          "caption": "Zero errors. All ten pass.",
+          "offset": 320412,
+          "speechSamples": 56625
+        }
+      ],
+      "recordedStarts": {
+        "ask": 0,
+        "ground": 77275,
+        "counts": 113909,
+        "partial": 171219,
+        "power": 273443,
+        "final": 320412
+      },
+      "phrases": [
+        {
+          "id": "ask",
+          "text": [
+            "先猜，修好一脚能过几项？",
+            "Predict the score after one repair. "
+          ],
+          "at": [
+            0.0,
+            0.0
+          ],
+          "firstFrame": 1,
+          "until": [
+            0.17758520946825435,
+            0.13761989269394007
+          ]
+        },
+        {
+          "id": "ground",
+          "text": [
+            "上方源极接地。",
+            "Ground the upper source. "
+          ],
+          "at": [
+            0.23543605071590415,
+            0.19961665336319512
+          ],
+          "firstFrame": 99,
+          "until": [
+            0.33333413681723956,
+            0.29424954212809046
+          ]
+        },
+        {
+          "id": "counts",
+          "text": [
+            "地线两脚，电源零脚。",
+            "Two pins on ground, none on power. "
+          ],
+          "at": [
+            0.33333413681723956,
+            0.29424954212809046
+          ],
+          "firstFrame": 139,
+          "until": [
+            0.47717784312780215,
+            0.44229264020954906
+          ]
+        },
+        {
+          "id": "partial",
+          "text": [
+            "仍错一脚，末两项失败，过八项。",
+            "One error remains. The last two checks fail, so eight pass. "
+          ],
+          "at": [
+            0.47717784312780215,
+            0.44229264020954906
+          ],
+          "firstFrame": 199,
+          "until": [
+            0.6901581256327436,
+            0.706357509486796
+          ]
+        },
+        {
+          "id": "power",
+          "text": [
+            "下方源极接回电源。",
+            "Return the lower source to power. "
+          ],
+          "at": [
+            0.6901581256327436,
+            0.706357509486796
+          ],
+          "firstFrame": 287,
+          "until": [
+            0.8223762233042472,
+            0.8276877533148893
+          ]
+        },
+        {
+          "id": "final",
+          "text": [
+            "差异清零，十项全过。",
+            "Zero errors. All ten pass."
+          ],
+          "at": [
+            0.8223762233042472,
+            0.8276877533148893
+          ],
+          "firstFrame": 342,
+          "until": [
+            0.975702646675987,
+            0.9739613605189129
+          ]
+        }
+      ],
+      "speechEnd": [
+        0.975702646675987,
+        0.9739613605189129
+      ],
+      "captionStopFrame": 406
+    },
+    {
+      "cueId": "limits",
+      "sceneId": "limits",
+      "eventIds": [],
+      "startSample": 7319935,
+      "speechSamples": 106073,
+      "stopSample": 7436088,
+      "firstFrame": 7320,
+      "stopFrame": 7436,
+      "caption": "Must every circuit have two transistors? Choose the reference for that circuit."
+    },
+    {
+      "cueId": "scope",
+      "sceneId": "scope",
+      "eventIds": [],
+      "startSample": 7436088,
+      "speechSamples": 191741,
+      "stopSample": 7637909,
+      "firstFrame": 7436,
+      "stopFrame": 7638,
+      "caption": "This example passes. Its devices and nets were annotated in advance. A real layout requires fresh recognition and extraction."
+    }
+  ],
+  "sections": [
+    {
+      "title": "Schematic graph",
+      "firstId": "predict",
+      "startSample": 0,
+      "firstFrame": 0
+    },
+    {
+      "title": "Layout graph",
+      "firstId": "layers",
+      "startSample": 1363013,
+      "firstFrame": 1363
+    },
+    {
+      "title": "Names and types",
+      "firstId": "bind",
+      "startSample": 2348146,
+      "firstFrame": 2348
+    },
+    {
+      "title": "Check every pin",
+      "firstId": "pinset",
+      "startSample": 3160889,
+      "firstFrame": 3161
+    },
+    {
+      "title": "Engine verdict",
+      "firstId": "golden",
+      "startSample": 4750296,
+      "firstFrame": 4750
+    },
+    {
+      "title": "Transfer and limits",
+      "firstId": "swap",
+      "startSample": 6375050,
+      "firstFrame": 6375
+    }
+  ]
+}

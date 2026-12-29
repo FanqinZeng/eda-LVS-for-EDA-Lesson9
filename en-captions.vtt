@@ -1,0 +1,230 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:06.396
+Each dot marks a connection. Two transistors and four nets. Are those counts enough to verify the wiring?
+
+2
+00:00:08.046 --> 00:00:13.146
+Read the intended connections from the schematic. Compare them with the actual layout wiring.
+
+3
+00:00:13.566 --> 00:00:19.244
+This is an inverter. Its input is a and its output is y. The other two ports supply power and ground.
+
+4
+00:00:19.664 --> 00:00:22.419
+In the schematic, both gates share the input.
+
+5
+00:00:22.419 --> 00:00:24.245
+Both drains share the output.
+
+6
+00:00:24.245 --> 00:00:27.380
+Do the sources also share a net?
+
+7
+00:00:27.380 --> 00:00:29.337
+The upper source goes to ground.
+
+8
+00:00:29.337 --> 00:00:31.201
+The lower source goes to power.
+
+9
+00:00:31.201 --> 00:00:33.805
+Check each layout pin against its own target.
+
+10
+00:00:34.225 --> 00:00:40.299
+Devices and nets become nodes. Link the first transistor to the input. Label that edge G for gate.
+
+11
+00:00:40.719 --> 00:00:48.755
+Each transistor contributes one edge per pin. Even on a shared input the gates contribute two separate edges. That makes six edges in all.
+
+12
+00:00:49.175 --> 00:00:56.373
+Combine port names with the nets referenced by the pins. Keep each name once. Six pin edges lead to four distinct nets.
+
+13
+00:00:56.793 --> 00:01:05.002
+The layout contains two diffusion regions, a polysilicon strip, two implant markers and four metal shapes. Nine shapes in total.
+
+14
+00:01:05.422 --> 00:01:09.930
+The device labels identify one N-channel and one P-channel transistor.
+
+15
+00:01:10.350 --> 00:01:15.098
+The devices share polysilicon. Each has its own diffusion and implant labels.
+
+16
+00:01:15.518 --> 00:01:20.003
+The input polysilicon and metal share one net. Four nets appear in the layout.
+
+17
+00:01:20.423 --> 00:01:27.245
+The net list tells us which nets exist. We still have to read the pin records to see that X0.G maps to input A.
+
+18
+00:01:27.665 --> 00:01:32.602
+Draw an edge for each pin. Move a dot on the left. Which edge changes on the right?
+
+19
+00:01:33.022 --> 00:01:37.420
+Focus on input A. Count the dots in that column. 2 pins connect to this net.
+
+20
+00:01:37.840 --> 00:01:42.404
+Two tables translate layout device names and net names to schematic names.
+
+21
+00:01:42.824 --> 00:01:50.102
+Look up the device for the gate of X 0. Keep its pin name. Use the second table to map the attached net to input A.
+
+22
+00:01:50.522 --> 00:01:54.146
+Both pairs agree on type. We still need to check their pins.
+
+23
+00:01:54.566 --> 00:02:01.786
+Suppose the first transistor were paired with the opposite type. The comparator would record a type error and skip the pins of that pair.
+
+24
+00:02:02.206 --> 00:02:09.754
+The actual binding table resolves every name, and both types match. What evidence do we still need before declaring a pass?
+
+25
+00:02:11.704 --> 00:02:15.734
+Take the union of pin names to catch pins present on just one side.
+
+26
+00:02:16.154 --> 00:02:24.046
+Suppose a layout source pin were missing. The union would still include S. One lookup would be empty, so the comparator would report a missing pin.
+
+27
+00:02:24.466 --> 00:02:30.292
+Follow the gate of X 0. It reaches input A. The schematic calls for input A. This pin passes.
+
+28
+00:02:30.712 --> 00:02:37.098
+Both pins exist. The mapped net equals the expected net, so insert this layout net into the matched set.
+
+29
+00:02:37.518 --> 00:02:45.192
+The two gates share a target, but the sources have different targets. The first needs ground and the second needs power. 0 source errors.
+
+30
+00:02:45.612 --> 00:02:52.862
+For each transistor check the drain, gate and source in order. All six pins have now been checked. No differences found.
+
+31
+00:02:53.282 --> 00:02:59.424
+Consider the pins that passed. Insert each net only once. 6 successful checks give 4 distinct nets.
+
+32
+00:02:59.844 --> 00:03:02.859
+Suppose we move the upper source from ground to power.
+
+33
+00:03:02.859 --> 00:03:06.364
+Does ground still count with no pins on it?
+
+34
+00:03:06.364 --> 00:03:09.971
+Five pins match. They use only three distinct nets.
+
+35
+00:03:09.971 --> 00:03:13.629
+Both names for ground still exist. The binding adds it back.
+
+36
+00:03:13.629 --> 00:03:17.509
+Three plus one gives four nets. The source error still stands.
+
+37
+00:03:17.929 --> 00:03:27.219
+Check the schematic and recognition counts. For check six, we extracted 4 nets against a target of 4. Now check how many devices and nets matched.
+
+38
+00:03:27.652 --> 00:03:37.105
+Check nine asks for zero differences. Check ten requires the comparator to pass. The engine combines all ten with a logical AND. Every check must pass.
+
+39
+00:03:37.509 --> 00:03:43.831
+Move the first gate from input to output. Before checking the final verdict, predict which counts will change.
+
+40
+00:03:45.481 --> 00:03:50.925
+X0.G maps to output Y. Its target is input A. The difference produces a net mismatch.
+
+41
+00:03:51.345 --> 00:03:58.471
+The layout still has six edges. Both names in each net binding still exist. That is why the matched net count stays at four.
+
+42
+00:03:58.891 --> 00:04:06.199
+Now swap the two gate connections. The schematic requires both gates on the input. Which gates belong in the error report?
+
+43
+00:04:08.131 --> 00:04:16.739
+The first gate is fixed, but now the second gate reaches the output. There is still one error. The last two checks fail, so eight of ten pass.
+
+44
+00:04:17.164 --> 00:04:25.202
+Reconnect the second gate to the input. Check all six pins again. The difference count drops from one to zero. The engine passes again.
+
+45
+00:04:25.628 --> 00:04:31.980
+Swap both sources. Ground and power still have one connection each. How many differences will be reported?
+
+46
+00:04:33.780 --> 00:04:35.440
+Both sources are reversed.
+
+47
+00:04:35.440 --> 00:04:37.460
+Yet every column count agrees.
+
+48
+00:04:37.460 --> 00:04:42.032
+With one more wrong pin, does the score drop from eight to seven?
+
+49
+00:04:42.032 --> 00:04:48.448
+One wrong gate or two wrong sources. Both have a nonzero error count, so both pass just eight checks.
+
+50
+00:04:48.868 --> 00:04:52.088
+Predict the score after one repair.
+
+51
+00:04:52.088 --> 00:04:53.614
+Ground the upper source.
+
+52
+00:04:53.614 --> 00:04:56.002
+Two pins on ground, none on power.
+
+53
+00:04:56.002 --> 00:05:00.261
+One error remains. The last two checks fail, so eight pass.
+
+54
+00:05:00.261 --> 00:05:02.218
+Return the lower source to power.
+
+55
+00:05:02.218 --> 00:05:04.578
+Zero errors. All ten pass.
+
+56
+00:05:04.998 --> 00:05:09.417
+Must every circuit have two transistors? Choose the reference for that circuit.
+
+57
+00:05:09.837 --> 00:05:17.827
+This example passes. Its devices and nets were annotated in advance. A real layout requires fresh recognition and extraction.
+
