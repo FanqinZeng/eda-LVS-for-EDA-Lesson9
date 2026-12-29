@@ -221,6 +221,34 @@ footer a{flex-shrink:0}
    board during edits. Focus stays in the dialog until the learner returns. */
 #tips .row{flex-shrink:0}
 #tips #reviewOpen{border-bottom:1px dashed #83bfba;font-weight:650}
+#pairBar{display:flex;align-items:baseline;gap:8px 18px;flex-wrap:wrap;padding:4px 4%;background:#122e40;border-top:1px solid #2d4759;font-size:14px}
+.labActive #pairBar{display:none}
+#contrast{flex:1 0 min(100%,250px);min-width:0;background:transparent;margin:0;padding:0;border:none}
+#contrast summary{padding:9px 0;color:#a2ecd6;line-height:1.5}
+#contrast summary:hover,#returnCase:hover{color:white}
+#pairHint{max-width:75ch;color:#d8e8ee;margin:0 0 10px}
+.caseChoices{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.caseChoices button,#tryOther{padding:8px 12px;min-height:40px;border:1px solid #628196;border-radius:8px;font-weight:600}
+.caseChoices button{flex:auto;font-variant-numeric:tabular-nums}
+.caseChoices button:hover,#tryOther:hover{background:#264b60}
+.caseChoices [aria-pressed=true]{color:#a5f1d9;border-color:#82dabe;background:#0e4648}
+#returnCase{font-weight:600;color:#ffdc99;min-height:40px}
+#tryOther{margin:4px 0 4px 10px;font-size:15px}
+#pairProof:not([hidden]){container-type:inline-size;font-size:15px;font-variant-numeric:tabular-nums;line-height:1.65;padding:9px 14px;border-left:3px solid #80e1c4;background:#102c3c;color:#d4faf2;margin-bottom:10px}
+#pairProof div{display:grid;grid-template-columns:auto auto 1fr;gap:4px 20px;padding-bottom:7px;margin-bottom:7px;border-bottom:1px solid #355465;color:white;white-space:pre-wrap}
+#pairProof div span:nth-child(3n+1){font-weight:700;color:#95efd3}
+@container(max-width:435px){
+ #pairProof div{grid-template-columns:auto 1fr;gap:0 10px}
+ #pairProof div span:nth-child(3n+1){grid-row:span 2}
+ #pairProof div span:nth-child(n+4):not(:last-child){padding-top:6px}
+}
+@media(max-width:480px){
+ #pairBar{gap:0}
+ #pairBar:has(#returnCase:not([hidden])) #contrast{flex-basis:100%}
+ #returnCase{padding-bottom:4px}
+ #tryOther{margin-left:4px;padding-inline:9px}
+ #pairProof:not([hidden]){font-size:14px;padding-inline:10px}
+}
 #review,#film:fullscreen>#review{margin:auto;width:min(930px,94vw);max-width:96vw;max-height:92dvh;overflow:hidden;border:0;border-radius:16px;padding:0;color:#163443;background:white;box-shadow:0 22px 80px #0416224a;font-size:15px;line-height:1.45}
 #review[open]{display:flex;flex-direction:column}
 #review::backdrop{background:#061722a8}
@@ -351,7 +379,8 @@ body:has(#review[open]){overflow:hidden}
    <section id="question" aria-labelledby="ask" hidden>
     <span id="trialNote" hidden></span>
     <strong id="ask"></strong><div id="answers"></div><p id="explain" role="status"></p>
-    <button id="continue"></button>
+    <div id="pairProof" hidden></div>
+    <button id="continue"></button><button id="tryOther" hidden></button>
    </section>
    <div class="deck"><input id="seek" type="range" min="0" max="1000" value="0">
    <div class="row"><button id="play"></button><button id="prev">❮</button><button id="next">❯</button>
@@ -360,6 +389,14 @@ body:has(#review[open]){overflow:hidden}
    <button id="cc">CC</button><button id="mute"></button><button id="full">⛶</button>
    </div></div>
    <div id="tips"><span id="hint"></span><div class="row"><button id="reviewOpen" aria-haspopup="dialog"></button><button id="undo"></button><button id="reset"></button></div></div>
+   <div id="pairBar">
+    <details id="contrast">
+     <summary><span id="contrastTitle"></span></summary>
+     <p id="pairHint"></p>
+     <div class="caseChoices"><button id="caseA"></button><button id="caseB"></button></div>
+    </details>
+    <button id="returnCase" hidden></button>
+   </div>
    <p id="fullNotice" role="status" hidden></p>
    <dialog id="review" aria-labelledby="rvTitle"></dialog>
   </div>
@@ -1715,13 +1752,31 @@ function pinLedger(r,prior,L,edited,position,summary,proof){
   // Read both conditions from the engine; neither counts defective pins as lost points.
   let tests=box(563,214,362,67,C.dark,9,C.grid)+middle(238,summary,C.fg,18)
   tests+=line(744,247,744,274)
-  const labels=[tr('#9  零差异','#9  No errors'),tr('#10  比较通过','#10  Compare')]
-  labels.forEach((label,i)=>{
-    const [observed,golden]=r.checks[8+i]
+  const time=position?.phase??1
+  r.checks.slice(8).forEach(([observed,golden],i)=>{
     const x=578+182*i, passed=observed===golden
-    tests+=text(x,269,label,C.fg,18)+check(x+141,262,passed)
+    const label=i?tr('比较为'+(observed?'真':'假'),'OK = '+String(observed)):
+      observed+(passed?' = ':' ≠ ')+golden
+    tests+=text(x,269,'#'+(9+i),C.muted,18)+text(x+39,269,label,C.fg,18)+check(x+141,262,passed)
+    // Both checks read the same comparison. Show their observed values
+    // together, then follow the spoken explanation to the two terms.
+    const tick=edited?1:phase(time,.43+i*.12,.55+i*.12)
+    if(tick)tests+=line(x+39,276,x+39+(i?85:46)*tick,276,C.active,2)
   })
   return proof('pins',head)+proof('counts',tests)
+}
+// Sum passes by check number, not by the number of red pins. Keep the
+// previous and current runs independent, including a multi-pin handoff.
+function checkSum(v,y,progress){
+  const terms=[checksPassed(v,8),...v.checks.slice(8).map(([a,b])=>Number(a===b))]
+  let out=''
+  terms.forEach((n,i)=>{
+    const x=742+i*37
+    if(i)out+=text(x-18.5,y,'+',C.muted,18,'middle')
+    out+=text(x,y,n,passColor(n===(i?1:8)),20,'middle',700)
+  })
+  if(progress>0)out+=line(731,y+7,731+97*progress,y+7,C.active,2)
+  return '<g data-check-sum="'+terms.join('+')+'">'+out+'</g>'
 }
 function tallyPanel(source,r,L,edited,fact,position){
   const tr=(zh,en)=>L?en:zh
@@ -1767,9 +1822,20 @@ function tallyPanel(source,r,L,edited,fact,position){
   }
   const pending=!edited&&key==='guess'
   out+=bg(pending?'guess':'score',290,115)
-  out+=text(577,316,tr('接线','Wiring'),C.muted,18)+text(779,316,tr('错脚数','Errors'),C.muted,18,'middle')+
+  const tally=key==='score'
+  const nameX=tally?571:577, errorX=tally?698:779
+  out+=text(nameX,316,tr('接线','Wiring'),C.muted,18)+
+    text(errorX,316,tally?tr('错脚','Err.'):tr('错脚数','Errors'),C.muted,18,'middle')+
     text(873,316,tr('通过项','Passed'),C.muted,18,'middle')
-  const result=(v,title,y,hide=false)=>text(577,y,title,C.fg,19)+text(779,y,v.compare.mismatch_count,passColor(v.ok),21,'middle')+
+  if(tally){
+    const progress=edited?1:phase(position.phase??1,.67,.9)
+    const labels=['1–8','9','10']
+    out+=line(722,299,722,396,C.muted,1,.5)+line(835,299,835,396,C.muted,1,.5)
+    labels.forEach((label,i)=>{out+=text(742+37*i,316,label,C.muted,18,'middle')})
+    if(prior)out+=checkSum(prior,354,progress)
+    out+=checkSum(r,prior?391:369,progress)
+  }
+  const result=(v,title,y,hide=false)=>text(nameX,y,title,C.fg,tally?18:19)+text(errorX,y,v.compare.mismatch_count,passColor(v.ok),21,'middle')+
     text(873,y,hide?'?':checksPassed(v)+' / 10',hide?C.fg:v.ok?C.cyan:C.active,20,'middle')
   const previous=prior?result(prior,edited?tr('改前','Before'):tr('刚才 · X1.G','Earlier · X1.G'),354):''
   const current=result(r,edited?tr('当前','Now'):'X0.S + X1.S',prior?391:369,pending)
@@ -2925,7 +2991,119 @@ function cancel(){
  if(currentAudio){currentAudio.pause();currentAudio=null}
  stopVoice()
 }
+// A contrast is a temporary workspace. Keep the caller's entire undo stack
+// separate so even 40 edits, a reset or a lab handoff cannot evict it.
+let pair=null
+const isGeometry=!!s.shapes
+function makePair(){
+ const first=labSnapshot(initial(),'feedback',1)
+ if(isGeometry){
+  const upper=labSnapshot(initial(),'feedback',1)
+  const via=upper.shapes.find(r=>r.id==='V')
+  via.y0+=10;via.y1+=10
+  // The same "fit" action the learner can perform on the board. Only the
+  // vertical position differs, so the horizontal margins stay comparable.
+  return [first,upper].map(model=>interact(model,'feedback',1,'fit',0,0,true))
+ }
+ const other=labSnapshot(initial(),'feedback',1)
+ const pins=other.layout.devices.find(d=>d.id==='X0').pins
+ ;[pins.G,pins.D]=[pins.D,pins.G]
+ const delta=labChanges(first,other)
+ other.change={...delta[0],scene:'scorePredict',movedCount:delta.length}
+ other.priorLayout=first.layout
+ return [first,other]
+}
+function pairCopy(){
+ const a=isGeometry?T('靠近下方','Lower via'):'G → a · D → y'
+ const b=isGeometry?T('靠近上方','Upper via'):'G → y · D → a'
+ $('caseA').textContent='A　'+a
+ $('caseB').textContent='B　'+b
+ $('returnCase').textContent=T('返回我的进度','Return to my work')
+ $('pairHint').textContent=(isGeometry?
+   T('只查第二层。B 把 V 和 C 一起上移 10 格，预测虚框 C′ 的留量。','Check M2 only. In B, V and C both move up 10 units. Predict the margins of the dashed C′.'):
+   T('只交换 X0 的栅极和漏极接线。两个源极不动，预测通过的检查项数。','Only the gate and drain wires of X0 trade places. Both sources stay put. Predict the number of checks passed.'))+
+  T(' 任选一题开始，原进度会保留。',' Start with either case. Your work is kept.')
+}
+function pairRecap(){
+ // Only evaluated after attempts at BOTH exact inputs. Use the same
+ // counterfactual and solver as the animation, never a displayed score.
+ const cards=pair.models.map((model,k)=>{
+  const name=k?'B':'A'
+  if(isGeometry){
+   const [from,to]=coverPair(model,'fit')
+   const [, ,bottom,top]=to.rule.margins
+   return [name,'C → C′   y = '+from.m.y0+' → '+to.m.y0,
+    T('下 / 上留量 ','Bottom / top ')+bottom+' / '+top]
+  }
+  const r=solve(model),net=key=>r.pins.find(pin=>pin.id===key).mapped
+  const score=r.checks.filter(([got,want])=>got===want).length
+  return [name,'X0.G → '+net('X0.G')+'   X0.D → '+net('X0.D'),
+   T('错脚 ','Pin errors ')+r.compare.mismatch_count+T('　通过 ','   Passed ')+score+'/'+r.checks.length]
+ })
+ const why=isGeometry?
+  T('两次都盖满 4 格。B 的 C 已顶到芯片上边，只能向下试移一格。贴齐的边也就换了。','Both cover all 4 squares. In B, C touches the chip ceiling, so the trial moves down one unit. The flush edge changes.'):
+  T('a、y 各连两脚。交换后，数量没变，接到每一列的引脚却变了。','Both a and y still have two pins. Swapping changes which pins they are.')
+ const table=document.createElement('div')
+ for(const row of cards)for(const value of row){
+  const cell=document.createElement('span')
+  cell.textContent=value
+  table.append(cell)
+ }
+ $('pairProof').replaceChildren(table,why)
+}
+function pairView(){
+ const current=pair&&edited&&sameInput(s,pair.models[pair.index])
+ const label=pair?.index?'B':'A'
+ const task=current&&question&&list[i].quiz?.live
+ const submitted=task&&choice>=0
+ const title=isGeometry?T('盖满 4 格，留量一样吗？','Same coverage, same margins?'):
+   T('列数和脚数都相同，接线呢？','Same counts, same wires?')
+ $('contrastTitle').textContent=pair?
+    (current?T('对照 ','Case ')+label:T('对照 · 已修改','Case · edited'))+T('　切换起点',' · Switch case'):
+    T('对照预测　','Compare · ')+title
+ $('returnCase').hidden=!pair
+ for(const [k,key] of ['caseA','caseB'].entries()){
+  $(key).setAttribute('aria-pressed',String(!!current&&k===pair.index))
+ }
+ const proof=$('pairProof')
+ proof.hidden=!(submitted&&pair.answered.size===2)
+ if(proof.hidden)proof.replaceChildren()
+ else pairRecap()
+ const other=$('tryOther')
+ other.hidden=!submitted
+ other.textContent=other.hidden?'':T('试试对照 ','Try case ')+(pair.index?'A':'B')+' →'
+}
+function tryCase(index){
+ if(drag||lab||scrub)return
+ cancel()
+ if(!pair)pair={entry:snapshot(),history:undo.slice(),models:makePair(),answered:new Set()}
+ pair.index=index
+ // Re-enter each preset as a new question. Do not assign a correct answer
+ // or reuse the previous case's quiz marks even if the counts agree.
+ undo.length=0
+ s=pair.models[index];edited=true;picked='';attempts={};resumeAt=''
+ listView()
+ openPrediction(list.findIndex(q=>q.quiz?.live))
+}
+$('caseA').onclick=()=>tryCase(0)
+$('caseB').onclick=()=>tryCase(1)
+$('tryOther').onclick=()=>{if(pair)tryCase(1-pair.index)}
+$('returnCase').onclick=()=>{
+ if(drag||lab||scrub||!pair)return
+ const {entry,history}=pair
+ pair=null
+ undo.splice(0,undo.length,...history)
+ $('contrast').open=false
+ restore(entry)
+ showBoard(!question)
+ if(question){
+  $('answers').children[Math.max(choice,0)].focus({preventScroll:true})
+  $('question').scrollIntoView({block:'nearest'})
+ }
+}
+
 function labels(){
+ pairCopy()
  document.documentElement.lang=synthLang();document.title=meta.title[L]+' · EDA Studio'
  $('source').href=meta.source
  const data={tag:meta.kicker,source:T('教材 ↗','Source ↗'),lang:T('English','中文'),
@@ -3061,6 +3239,7 @@ function transcriptView(){
 }
 $('guided').onchange=transcriptView
 function drawQuestion(){
+ pairView()
  const data=list[i].quiz
  $('reviewOpen').disabled=!!data&&choice<0
  $('reviewOpen').title=$('reviewOpen').disabled?T('先做预测或跳过本步','Predict or skip this step first'):T('暂停，用当前输入核对每一项','Pause to check each item against the current input')
@@ -3077,6 +3256,7 @@ function drawQuestion(){
   b.setAttribute('aria-pressed',String(chosen))
   if(chosen)b.className=j===data.correct?'correct':'miss'
   b.onclick=()=>{
+   if(pair&&edited&&data.live&&sameInput(s,pair.models[pair.index]))pair.answered.add(pair.index)
    attempts={...attempts,[list[i].id]:j===data.correct}
    predictionList()
    choice=j;drawQuestion();answers.children[j].focus({preventScroll:true})

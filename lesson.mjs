@@ -1336,13 +1336,31 @@ function pinLedger(r,prior,L,edited,position,summary,proof){
   // Read both conditions from the engine; neither counts defective pins as lost points.
   let tests=box(563,214,362,67,C.dark,9,C.grid)+middle(238,summary,C.fg,18)
   tests+=line(744,247,744,274)
-  const labels=[tr('#9  零差异','#9  No errors'),tr('#10  比较通过','#10  Compare')]
-  labels.forEach((label,i)=>{
-    const [observed,golden]=r.checks[8+i]
+  const time=position?.phase??1
+  r.checks.slice(8).forEach(([observed,golden],i)=>{
     const x=578+182*i, passed=observed===golden
-    tests+=text(x,269,label,C.fg,18)+check(x+141,262,passed)
+    const label=i?tr('比较为'+(observed?'真':'假'),'OK = '+String(observed)):
+      observed+(passed?' = ':' ≠ ')+golden
+    tests+=text(x,269,'#'+(9+i),C.muted,18)+text(x+39,269,label,C.fg,18)+check(x+141,262,passed)
+    // Both checks read the same comparison. Show their observed values
+    // together, then follow the spoken explanation to the two terms.
+    const tick=edited?1:phase(time,.43+i*.12,.55+i*.12)
+    if(tick)tests+=line(x+39,276,x+39+(i?85:46)*tick,276,C.active,2)
   })
   return proof('pins',head)+proof('counts',tests)
+}
+// Sum passes by check number, not by the number of red pins. Keep the
+// previous and current runs independent, including a multi-pin handoff.
+function checkSum(v,y,progress){
+  const terms=[checksPassed(v,8),...v.checks.slice(8).map(([a,b])=>Number(a===b))]
+  let out=''
+  terms.forEach((n,i)=>{
+    const x=742+i*37
+    if(i)out+=text(x-18.5,y,'+',C.muted,18,'middle')
+    out+=text(x,y,n,passColor(n===(i?1:8)),20,'middle',700)
+  })
+  if(progress>0)out+=line(731,y+7,731+97*progress,y+7,C.active,2)
+  return '<g data-check-sum="'+terms.join('+')+'">'+out+'</g>'
 }
 function tallyPanel(source,r,L,edited,fact,position){
   const tr=(zh,en)=>L?en:zh
@@ -1388,9 +1406,20 @@ function tallyPanel(source,r,L,edited,fact,position){
   }
   const pending=!edited&&key==='guess'
   out+=bg(pending?'guess':'score',290,115)
-  out+=text(577,316,tr('接线','Wiring'),C.muted,18)+text(779,316,tr('错脚数','Errors'),C.muted,18,'middle')+
+  const tally=key==='score'
+  const nameX=tally?571:577, errorX=tally?698:779
+  out+=text(nameX,316,tr('接线','Wiring'),C.muted,18)+
+    text(errorX,316,tally?tr('错脚','Err.'):tr('错脚数','Errors'),C.muted,18,'middle')+
     text(873,316,tr('通过项','Passed'),C.muted,18,'middle')
-  const result=(v,title,y,hide=false)=>text(577,y,title,C.fg,19)+text(779,y,v.compare.mismatch_count,passColor(v.ok),21,'middle')+
+  if(tally){
+    const progress=edited?1:phase(position.phase??1,.67,.9)
+    const labels=['1–8','9','10']
+    out+=line(722,299,722,396,C.muted,1,.5)+line(835,299,835,396,C.muted,1,.5)
+    labels.forEach((label,i)=>{out+=text(742+37*i,316,label,C.muted,18,'middle')})
+    if(prior)out+=checkSum(prior,354,progress)
+    out+=checkSum(r,prior?391:369,progress)
+  }
+  const result=(v,title,y,hide=false)=>text(nameX,y,title,C.fg,tally?18:19)+text(errorX,y,v.compare.mismatch_count,passColor(v.ok),21,'middle')+
     text(873,y,hide?'?':checksPassed(v)+' / 10',hide?C.fg:v.ok?C.cyan:C.active,20,'middle')
   const previous=prior?result(prior,edited?tr('改前','Before'):tr('刚才 · X1.G','Earlier · X1.G'),354):''
   const current=result(r,edited?tr('当前','Now'):'X0.S + X1.S',prior?391:369,pending)
