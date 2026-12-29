@@ -222,7 +222,13 @@ export function interact(s,id,t,target,dx,dy,commit) {
   delete next.preview
   next.change={key:target,before,after,scene:id}
   next.revision=s.revision+1
-  if (!commit) next.preview={key:target,x}
+  // A new drag starts from the visible pins, never the preceding edit.
+  // The player also supplies the complete entry wiring for lab submissions.
+  delete next.priorLayout
+  if (!commit) {
+    next.preview={key:target,x}
+    next.priorLayout=copy(frame.layout)
+  }
   return next
 }
 function focused(r,s) {
@@ -379,6 +385,10 @@ const swapBeats=[
 // against a known prior wiring. A batch edit cannot be undone one dot at a time.
 function beforeTally(s) {
   if(isDemo(s))return solve(frameInput(s,'faultGolden',1))
+  if(s.priorLayout){
+    const entry={...s,layout:s.priorLayout}
+    return rowKeys.some(key=>readPin(entry,key)!==readPin(s,key))?solve(entry):null
+  }
   const edit=s.change
   if(!edit||edit.movedCount>1||edit.before===edit.after||!columns.includes(edit.before))return null
   return solve(setPin(s,edit.key,edit.before))
@@ -389,12 +399,31 @@ function swapFacts(s,r,sErrors) {
   const n=r.compare.mismatch_count, passed=checksPassed(r)
   const prior=beforeTally(s), was=prior?.compare.mismatch_count
   const equal=prior && checksPassed(prior)===passed
+  // Equal totals can hide either a new offending pin or a move between
+  // two wrong nets on one pin. Name a specific witness for the listener.
+  let witness=null
+  if(prior && was===n && n){
+    const wasById=new Map(prior.pins.map(pin=>[pin.id,pin]))
+    const fixed=r.pins.find(p=>p.ok&&!wasById.get(p.id).ok)
+    const added=r.pins.find(p=>!p.ok&&wasById.get(p.id).ok)
+    const changed=r.pins.find(p=>!p.ok&&wasById.get(p.id).mapped!==p.mapped)
+    if(fixed&&added)witness=[
+      spoken(fixed,0)+'已修好，'+spoken(added,0)+'新接错。',
+      'You fixed '+spoken(fixed,1)+', but now '+spoken(added,1)+' is wrong. ']
+    else if(changed){
+      const from=wasById.get(changed.id).mapped
+      const name=n=>netName(n,0).split(' ')[0]
+      witness=[
+        spoken(changed,0)+'从'+name(from)+'改接'+name(changed.mapped)+'，应接'+name(changed.expected)+'。',
+        'You moved '+spoken(changed,1)+' from '+netName(from,1)+' to '+netName(changed.mapped,1)+'. It needs '+netName(changed.expected,1)+'. ']
+    }
+  }
   return [
-    {id:'pins',zh:`两个源极中有 ${sErrors} 处差异，全部引脚共有 ${n} 处差异。`,en:`Source differences total ${sErrors}. Across all pins the total is ${n}. `},
+    {id:'pins',zh:witness?`源极错${sErrors}脚，共错${n}脚。`:`两个源极中有 ${sErrors} 处差异，全部引脚共有 ${n} 处差异。`,en:`Source differences total ${sErrors}. Across all pins the total is ${n}. `},
     {id:'counts',zh:firstOff?netName(firstOff.name,0)+'这一列应接 '+firstOff.target+' 脚，实际接了 '+firstOff.actual+' 脚。':'各列数量都符合原理图。',
       en:firstOff?'The '+netName(firstOff.name,1)+' column needs '+firstOff.target+(firstOff.target===1?' pin':' pins')+' but has '+firstOff.actual+'. ':'All four counts agree. '},
-    {id:'score',zh:prior?`改前错了${was}脚，${equal?'两次都':'现在'}通过${passed}项。`:(n?'最后两项都失败。':'十项全过。'),
-      en:prior?`Earlier, ${was} ${was===1?'pin was':'pins were'} wrong. ${equal?'Both pass':'You now pass'} ${passed} checks.`:(n?'The last two checks fail.':'All checks pass.')}
+    {id:'score',zh:witness?witness[0]+`两次都通过${passed}项。`:prior?`改前错了${was}脚，${equal?'两次都':'现在'}通过${passed}项。`:(n?'最后两项都失败。':'十项全过。'),
+      en:witness?witness[1]+`Both pass ${passed} checks.`:prior?`Earlier, ${was} ${was===1?'pin was':'pins were'} wrong. ${equal?'Both pass':'You now pass'} ${passed} checks.`:(n?'The last two checks fail.':'All checks pass.')}
   ]
 }
 
@@ -1191,6 +1220,53 @@ function tallyFocus(r,edited,fact,position){
   const col=key!=='counts'?-1:edited?columnCounts(r).findIndex(c=>c.actual!==c.target):Math.min(3,Math.floor(step))
   return {key,row,col,travel:edited?1:clamp(step-Math.max(col,row))}
 }
+// The score compares whole wirings. Identify the device and pin in each
+// column, even when two equally wrong wires reach different nets.
+function pinLedger(r,prior,L,edited,position,summary,proof){
+  const tr=(zh,en)=>L?en:zh
+  const rows=[
+    {id:'target',label:tr('应接','Target'),result:r},
+    ...(prior?[{id:'prior',label:edited?tr('改前','Before'):tr('上例','Earlier'),result:prior}]:[]),
+    {id:'actual',label:edited?tr('当前','Now'):tr('本例','Now'),result:r}
+  ]
+  const center=i=>652+48.5*i
+  let head=box(563,67,362,138,C.dark,9,C.grid)
+  head+=text(571,93,tr('引脚','Pins'),C.muted,18)
+  for(let i=0;i<6;i++){
+    const key=rowKeys[i]
+    const changed=edited&&prior&&r.pins.find(p=>p.id===key).mapped!==prior.pins.find(p=>p.id===key).mapped
+    head+=text(center(i),93,key,changed?C.active:C.fg,18,'middle',600)
+  }
+  head+=line(571,102,916,102)+line(773.25,76,773.25,196)
+  rows.forEach(({id,label,result},index)=>{
+    const y=rows.length===3?127+33*index:134+46*index
+    head+=text(571,y,label,id==='actual'?C.fg:C.muted,18)
+    rowKeys.forEach((key,i)=>{
+      const x=center(i), p=result.pins.find(pin=>pin.id===key)
+      const target=id==='target', wrong=!target&&!p.ok
+      const value=target?p.expected:p.mapped
+      head+='<g data-cell="'+id+'-'+key+'">'
+      if(wrong){
+        head+=box(x-21,y-22,42,29,'#512f30',6,C.bad)
+        // In the film trace the earlier gate, then the swapped sources.
+        const phaseAt=position?.phase??1
+        const start=id==='prior'?0:.22+i*.035
+        if(!edited&&phaseAt>start)head+=line(x-16,y+7,x-16+32*phase(phaseAt,start,start+.18),y+7,C.active,2.5)
+      }
+      head+=text(x,y,value,wrong?C.bad:target?C.muted:C.fg,19,'middle',wrong?700:500)+'</g>'
+    })
+  })
+  // Read both conditions from the engine; neither counts defective pins as lost points.
+  let tests=box(563,214,362,67,C.dark,9,C.grid)+middle(238,summary,C.fg,18)
+  tests+=line(744,247,744,274)
+  const labels=[tr('#9  零差异','#9  No errors'),tr('#10  比较通过','#10  Compare')]
+  labels.forEach((label,i)=>{
+    const [observed,golden]=r.checks[8+i]
+    const x=578+182*i, passed=observed===golden
+    tests+=text(x,269,label,C.fg,18)+check(x+141,262,passed)
+  })
+  return proof('pins',head)+proof('counts',tests)
+}
 function tallyPanel(source,r,L,edited,fact,position){
   const tr=(zh,en)=>L?en:zh
   const {key,row,col,travel}=tallyFocus(r,edited,fact,position)
@@ -1200,34 +1276,39 @@ function tallyPanel(source,r,L,edited,fact,position){
   const bg=(id,y,h)=>box(563,y,362,h,key===id?'#244557':C.dark,9,key===id?C.active:C.grid)
   // Only the short evidence line is mirrored next to the mobile captions.
   const proof=(id,body)=>'<g data-proof="'+id+'"'+(key===id?' aria-current="true"':'')+'>'+body+'</g>'
-  let out=bg('pins',67,99)
-  out+=text(577,94,tr('源极','Source'),C.muted,18)+text(713,94,tr('实际','Actual'),C.muted,18,'middle')+
-    text(854,94,tr('应接','Target'),C.muted,18,'middle')
-  const sources=r.pins.filter(p=>p.pin==='S')
-  out+=proof('pins',sources.map((p,i)=>{
-    const y=123+i*31, ink=passColor(p.ok)
-    const active=row===i?line(580,y+7,580+55*travel,y+7,C.active,2):''
-    return active+text(577,y,p.id,C.fg,20)+text(713,y,p.mapped,ink,20,'middle')+
-      text(783,y,p.ok?'=':'≠',ink,20,'middle')+text(854,y,p.expected,C.fg,20,'middle')
-  }).join(''))
-  if(!edited&&key==='pins')return out
-  out+=bg('counts',175,106)
-  out+=text(577,200,tr('网络','Net'),C.muted,18)+text(577,227,tr('实际','Actual'),C.fg,18)+text(577,253,tr('应接','Target'),C.muted,18)
-  const firstOff=counts.findIndex(c=>c.actual!==c.target)
-  let marked=''
-  counts.forEach(({name,actual,target},i)=>{
-    const x=674+i*69,on=i===col
-    if(on)out+=box(x-28,181,56,80,C.active,8,'none',.12)
-    let cells=text(x,200,name,on?C.active:C.fg,19,'middle')
-    if(edited||key!=='counts'||i<=col)cells+=text(x,227,actual,passColor(actual===target),21,'middle',700)
-    cells+=text(x,253,target,C.muted,19,'middle')
-    if(firstOff===i)marked=cells
-    else out+=cells
-    if(on)out+=line(x-18,232,x-18+36*travel,232,C.active,2)
-  })
   const summary=tr(`错接 ${errors} 脚    ·    数量不符 ${off} 列`,`Pin errors ${errors}    ·    Off counts ${off}`)
-  out+=proof('counts',marked+(!edited&&key==='counts'&&col<3?'':middle(275,summary,off?C.active:C.cyan,18)))
-  if(!edited&&key==='counts')return out
+  let out
+  if(key==='score'){
+    out=pinLedger(r,prior,L,edited,position,summary,proof)
+  }else{
+    out=bg('pins',67,99)
+    out+=text(577,94,tr('源极','Source'),C.muted,18)+text(713,94,tr('实际','Actual'),C.muted,18,'middle')+
+      text(854,94,tr('应接','Target'),C.muted,18,'middle')
+    const sources=r.pins.filter(p=>p.pin==='S')
+    out+=proof('pins',sources.map((p,i)=>{
+      const y=123+i*31, ink=passColor(p.ok)
+      const active=row===i?line(580,y+7,580+55*travel,y+7,C.active,2):''
+      return active+text(577,y,p.id,C.fg,20)+text(713,y,p.mapped,ink,20,'middle')+
+        text(783,y,p.ok?'=':'≠',ink,20,'middle')+text(854,y,p.expected,C.fg,20,'middle')
+    }).join(''))
+    if(!edited&&key==='pins')return out
+    out+=bg('counts',175,106)
+    out+=text(577,200,tr('网络','Net'),C.muted,18)+text(577,227,tr('实际','Actual'),C.fg,18)+text(577,253,tr('应接','Target'),C.muted,18)
+    const firstOff=counts.findIndex(c=>c.actual!==c.target)
+    let marked=''
+    counts.forEach(({name,actual,target},i)=>{
+      const x=674+i*69,on=i===col
+      if(on)out+=box(x-28,181,56,80,C.active,8,'none',.12)
+      let cells=text(x,200,name,on?C.active:C.fg,19,'middle')
+      if(edited||key!=='counts'||i<=col)cells+=text(x,227,actual,passColor(actual===target),21,'middle',700)
+      cells+=text(x,253,target,C.muted,19,'middle')
+      if(firstOff===i)marked=cells
+      else out+=cells
+      if(on)out+=line(x-18,232,x-18+36*travel,232,C.active,2)
+    })
+    out+=proof('counts',marked+(!edited&&key==='counts'&&col<3?'':middle(275,summary,off?C.active:C.cyan,18)))
+    if(!edited&&key==='counts')return out
+  }
   const pending=!edited&&key==='guess'
   out+=bg(pending?'guess':'score',290,115)
   out+=text(577,316,tr('接线','Wiring'),C.muted,18)+text(779,316,tr('错脚数','Errors'),C.muted,18,'middle')+

@@ -19,6 +19,12 @@
 
 </details>
 
+## 两次都过八项，错的还是同一脚吗？
+
+原例第 37 步「错脚数与通过项数」先让你估计分数。揭晓后，按列比较六个引脚的应接网络、上例和本例。找到上例接错的栅极和本例接错的两个源极，再看第 9 项和第 10 项分别检查什么。
+
+自己试一次。先把 `X0.G` 接到 `net_y`，进入「进阶实验」。把它修回 `net_a`，再将 `X1.G` 接到 `net_y`。核对两处改动，点「用当前结果续讲」。即使没过关也能带回接线。回看「错脚数与通过项数」，找出哪一列修好了，哪一列新出错了。撤销可回到进入实验前的接线。
+
 用「跳到预测题」重做任一题，用「撤销」回到上一次接线。点 **English** 切换语言，点 **CC** 显示双语字幕。
 
 本例用教材标注识别器件和提取网络。教材来自 Yongfu Li 的 [EDA Learning · LVS engine pass](https://github.com/yongfu-li/eda-learning/blob/003bcd49e3794e6cfd2680181cdbd347d673ad07/courses/learn_lvs/module04-01-lvs-engine/README.md)，原教材采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。FanqinZeng 改编互动演示与讲解。

@@ -168,6 +168,14 @@ footer a{flex-shrink:0}
 #sentences .locked{color:#49656b}
 .labActive #tips,.labActive .deck,.labActive #question,.labActive #say{display:none}
 #labGoal{border-top:1px solid #274353;color:#f6f9fa;padding:10px 4%;background:#112c3d;font-size:17px;line-height:1.45}
+#labOrigin{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 15px;margin-top:6px;font-size:14px;color:#adc9d7}
+#labOrigin b,#labDelta>span{white-space:nowrap;font:600 14px/1.45 ui-monospace,Menlo,monospace}
+#labOrigin b{color:#a0eedb}
+#labDelta{display:flex;gap:5px 18px;align-items:baseline;flex-wrap:wrap;padding-top:12px}
+#labDelta h3{margin:0;color:#bdd2dd;font-size:14px;font-weight:500}
+#labDelta>span{color:#c3d6e1;font-weight:400}
+#labDelta b{color:#fff}#labDelta strong{color:#8eeace}
+#lab.trying :is(#labNext,#labResult,#labDelta,.row:last-child){visibility:hidden}
 #lab{padding:14px 4%;background:#0a1c2a}
 #lab .row{gap:10px;flex-wrap:wrap}
 #lab .row:last-child{margin-top:12px;border-top:1px solid #2d4857;padding-top:10px;justify-content:space-between}
@@ -190,6 +198,9 @@ footer a{flex-shrink:0}
  #lab{padding:12px 3%}
  #lab .row{gap:7px}
  #labGoal{font-size:15px}
+ #labOrigin,#labOrigin b,#labDelta>span{font-size:13px}
+ #labOrigin{column-gap:10px}
+ #labOrigin>span{width:100%}
  #lab button{padding:7px 10px;font-size:14px}
  #labInfo{font-size:13px}
 }
@@ -318,7 +329,7 @@ body:has(#review[open]){overflow:hidden}
    <div class="top"><strong id="topic"></strong><span id="mode" role="status"></span>
     <button id="labOpen"></button><button id="labBack" hidden></button>
    </div>
-   <p id="labGoal" hidden></p>
+   <div id="labGoal" hidden><span id="labTask"></span><span id="labOrigin"></span></div>
    <svg id="board" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" tabindex="0" role="group"></svg>
    <section id="lab" hidden aria-labelledby="topic">
     <div class="row">
@@ -329,6 +340,7 @@ body:has(#review[open]){overflow:hidden}
     </div>
     <p id="labVoiceNote" role="status" hidden></p>
     <p id="labResult" role="status" aria-atomic="true"></p>
+    <div id="labDelta" hidden></div>
     <div class="row"><span id="labInfo"></span><button id="labFreeze" hidden></button><button id="labApply"></button></div>
    </section>
    <div id="say"><span id="dragPreview" role="status" hidden></span><span id="pulse" aria-hidden="true">▸</span><div class="lines">
@@ -589,7 +601,13 @@ export function interact(s,id,t,target,dx,dy,commit) {
   delete next.preview
   next.change={key:target,before,after,scene:id}
   next.revision=s.revision+1
-  if (!commit) next.preview={key:target,x}
+  // A new drag starts from the visible pins, never the preceding edit.
+  // The player also supplies the complete entry wiring for lab submissions.
+  delete next.priorLayout
+  if (!commit) {
+    next.preview={key:target,x}
+    next.priorLayout=copy(frame.layout)
+  }
   return next
 }
 function focused(r,s) {
@@ -746,6 +764,10 @@ const swapBeats=[
 // against a known prior wiring. A batch edit cannot be undone one dot at a time.
 function beforeTally(s) {
   if(isDemo(s))return solve(frameInput(s,'faultGolden',1))
+  if(s.priorLayout){
+    const entry={...s,layout:s.priorLayout}
+    return rowKeys.some(key=>readPin(entry,key)!==readPin(s,key))?solve(entry):null
+  }
   const edit=s.change
   if(!edit||edit.movedCount>1||edit.before===edit.after||!columns.includes(edit.before))return null
   return solve(setPin(s,edit.key,edit.before))
@@ -756,12 +778,31 @@ function swapFacts(s,r,sErrors) {
   const n=r.compare.mismatch_count, passed=checksPassed(r)
   const prior=beforeTally(s), was=prior?.compare.mismatch_count
   const equal=prior && checksPassed(prior)===passed
+  // Equal totals can hide either a new offending pin or a move between
+  // two wrong nets on one pin. Name a specific witness for the listener.
+  let witness=null
+  if(prior && was===n && n){
+    const wasById=new Map(prior.pins.map(pin=>[pin.id,pin]))
+    const fixed=r.pins.find(p=>p.ok&&!wasById.get(p.id).ok)
+    const added=r.pins.find(p=>!p.ok&&wasById.get(p.id).ok)
+    const changed=r.pins.find(p=>!p.ok&&wasById.get(p.id).mapped!==p.mapped)
+    if(fixed&&added)witness=[
+      spoken(fixed,0)+'已修好，'+spoken(added,0)+'新接错。',
+      'You fixed '+spoken(fixed,1)+', but now '+spoken(added,1)+' is wrong. ']
+    else if(changed){
+      const from=wasById.get(changed.id).mapped
+      const name=n=>netName(n,0).split(' ')[0]
+      witness=[
+        spoken(changed,0)+'从'+name(from)+'改接'+name(changed.mapped)+'，应接'+name(changed.expected)+'。',
+        'You moved '+spoken(changed,1)+' from '+netName(from,1)+' to '+netName(changed.mapped,1)+'. It needs '+netName(changed.expected,1)+'. ']
+    }
+  }
   return [
-    {id:'pins',zh:`两个源极中有 ${sErrors} 处差异，全部引脚共有 ${n} 处差异。`,en:`Source differences total ${sErrors}. Across all pins the total is ${n}. `},
+    {id:'pins',zh:witness?`源极错${sErrors}脚，共错${n}脚。`:`两个源极中有 ${sErrors} 处差异，全部引脚共有 ${n} 处差异。`,en:`Source differences total ${sErrors}. Across all pins the total is ${n}. `},
     {id:'counts',zh:firstOff?netName(firstOff.name,0)+'这一列应接 '+firstOff.target+' 脚，实际接了 '+firstOff.actual+' 脚。':'各列数量都符合原理图。',
       en:firstOff?'The '+netName(firstOff.name,1)+' column needs '+firstOff.target+(firstOff.target===1?' pin':' pins')+' but has '+firstOff.actual+'. ':'All four counts agree. '},
-    {id:'score',zh:prior?`改前错了${was}脚，${equal?'两次都':'现在'}通过${passed}项。`:(n?'最后两项都失败。':'十项全过。'),
-      en:prior?`Earlier, ${was} ${was===1?'pin was':'pins were'} wrong. ${equal?'Both pass':'You now pass'} ${passed} checks.`:(n?'The last two checks fail.':'All checks pass.')}
+    {id:'score',zh:witness?witness[0]+`两次都通过${passed}项。`:prior?`改前错了${was}脚，${equal?'两次都':'现在'}通过${passed}项。`:(n?'最后两项都失败。':'十项全过。'),
+      en:witness?witness[1]+`Both pass ${passed} checks.`:prior?`Earlier, ${was} ${was===1?'pin was':'pins were'} wrong. ${equal?'Both pass':'You now pass'} ${passed} checks.`:(n?'The last two checks fail.':'All checks pass.')}
   ]
 }
 
@@ -1558,6 +1599,53 @@ function tallyFocus(r,edited,fact,position){
   const col=key!=='counts'?-1:edited?columnCounts(r).findIndex(c=>c.actual!==c.target):Math.min(3,Math.floor(step))
   return {key,row,col,travel:edited?1:clamp(step-Math.max(col,row))}
 }
+// The score compares whole wirings. Identify the device and pin in each
+// column, even when two equally wrong wires reach different nets.
+function pinLedger(r,prior,L,edited,position,summary,proof){
+  const tr=(zh,en)=>L?en:zh
+  const rows=[
+    {id:'target',label:tr('应接','Target'),result:r},
+    ...(prior?[{id:'prior',label:edited?tr('改前','Before'):tr('上例','Earlier'),result:prior}]:[]),
+    {id:'actual',label:edited?tr('当前','Now'):tr('本例','Now'),result:r}
+  ]
+  const center=i=>652+48.5*i
+  let head=box(563,67,362,138,C.dark,9,C.grid)
+  head+=text(571,93,tr('引脚','Pins'),C.muted,18)
+  for(let i=0;i<6;i++){
+    const key=rowKeys[i]
+    const changed=edited&&prior&&r.pins.find(p=>p.id===key).mapped!==prior.pins.find(p=>p.id===key).mapped
+    head+=text(center(i),93,key,changed?C.active:C.fg,18,'middle',600)
+  }
+  head+=line(571,102,916,102)+line(773.25,76,773.25,196)
+  rows.forEach(({id,label,result},index)=>{
+    const y=rows.length===3?127+33*index:134+46*index
+    head+=text(571,y,label,id==='actual'?C.fg:C.muted,18)
+    rowKeys.forEach((key,i)=>{
+      const x=center(i), p=result.pins.find(pin=>pin.id===key)
+      const target=id==='target', wrong=!target&&!p.ok
+      const value=target?p.expected:p.mapped
+      head+='<g data-cell="'+id+'-'+key+'">'
+      if(wrong){
+        head+=box(x-21,y-22,42,29,'#512f30',6,C.bad)
+        // In the film trace the earlier gate, then the swapped sources.
+        const phaseAt=position?.phase??1
+        const start=id==='prior'?0:.22+i*.035
+        if(!edited&&phaseAt>start)head+=line(x-16,y+7,x-16+32*phase(phaseAt,start,start+.18),y+7,C.active,2.5)
+      }
+      head+=text(x,y,value,wrong?C.bad:target?C.muted:C.fg,19,'middle',wrong?700:500)+'</g>'
+    })
+  })
+  // Read both conditions from the engine; neither counts defective pins as lost points.
+  let tests=box(563,214,362,67,C.dark,9,C.grid)+middle(238,summary,C.fg,18)
+  tests+=line(744,247,744,274)
+  const labels=[tr('#9  零差异','#9  No errors'),tr('#10  比较通过','#10  Compare')]
+  labels.forEach((label,i)=>{
+    const [observed,golden]=r.checks[8+i]
+    const x=578+182*i, passed=observed===golden
+    tests+=text(x,269,label,C.fg,18)+check(x+141,262,passed)
+  })
+  return proof('pins',head)+proof('counts',tests)
+}
 function tallyPanel(source,r,L,edited,fact,position){
   const tr=(zh,en)=>L?en:zh
   const {key,row,col,travel}=tallyFocus(r,edited,fact,position)
@@ -1567,34 +1655,39 @@ function tallyPanel(source,r,L,edited,fact,position){
   const bg=(id,y,h)=>box(563,y,362,h,key===id?'#244557':C.dark,9,key===id?C.active:C.grid)
   // Only the short evidence line is mirrored next to the mobile captions.
   const proof=(id,body)=>'<g data-proof="'+id+'"'+(key===id?' aria-current="true"':'')+'>'+body+'</g>'
-  let out=bg('pins',67,99)
-  out+=text(577,94,tr('源极','Source'),C.muted,18)+text(713,94,tr('实际','Actual'),C.muted,18,'middle')+
-    text(854,94,tr('应接','Target'),C.muted,18,'middle')
-  const sources=r.pins.filter(p=>p.pin==='S')
-  out+=proof('pins',sources.map((p,i)=>{
-    const y=123+i*31, ink=passColor(p.ok)
-    const active=row===i?line(580,y+7,580+55*travel,y+7,C.active,2):''
-    return active+text(577,y,p.id,C.fg,20)+text(713,y,p.mapped,ink,20,'middle')+
-      text(783,y,p.ok?'=':'≠',ink,20,'middle')+text(854,y,p.expected,C.fg,20,'middle')
-  }).join(''))
-  if(!edited&&key==='pins')return out
-  out+=bg('counts',175,106)
-  out+=text(577,200,tr('网络','Net'),C.muted,18)+text(577,227,tr('实际','Actual'),C.fg,18)+text(577,253,tr('应接','Target'),C.muted,18)
-  const firstOff=counts.findIndex(c=>c.actual!==c.target)
-  let marked=''
-  counts.forEach(({name,actual,target},i)=>{
-    const x=674+i*69,on=i===col
-    if(on)out+=box(x-28,181,56,80,C.active,8,'none',.12)
-    let cells=text(x,200,name,on?C.active:C.fg,19,'middle')
-    if(edited||key!=='counts'||i<=col)cells+=text(x,227,actual,passColor(actual===target),21,'middle',700)
-    cells+=text(x,253,target,C.muted,19,'middle')
-    if(firstOff===i)marked=cells
-    else out+=cells
-    if(on)out+=line(x-18,232,x-18+36*travel,232,C.active,2)
-  })
   const summary=tr(`错接 ${errors} 脚    ·    数量不符 ${off} 列`,`Pin errors ${errors}    ·    Off counts ${off}`)
-  out+=proof('counts',marked+(!edited&&key==='counts'&&col<3?'':middle(275,summary,off?C.active:C.cyan,18)))
-  if(!edited&&key==='counts')return out
+  let out
+  if(key==='score'){
+    out=pinLedger(r,prior,L,edited,position,summary,proof)
+  }else{
+    out=bg('pins',67,99)
+    out+=text(577,94,tr('源极','Source'),C.muted,18)+text(713,94,tr('实际','Actual'),C.muted,18,'middle')+
+      text(854,94,tr('应接','Target'),C.muted,18,'middle')
+    const sources=r.pins.filter(p=>p.pin==='S')
+    out+=proof('pins',sources.map((p,i)=>{
+      const y=123+i*31, ink=passColor(p.ok)
+      const active=row===i?line(580,y+7,580+55*travel,y+7,C.active,2):''
+      return active+text(577,y,p.id,C.fg,20)+text(713,y,p.mapped,ink,20,'middle')+
+        text(783,y,p.ok?'=':'≠',ink,20,'middle')+text(854,y,p.expected,C.fg,20,'middle')
+    }).join(''))
+    if(!edited&&key==='pins')return out
+    out+=bg('counts',175,106)
+    out+=text(577,200,tr('网络','Net'),C.muted,18)+text(577,227,tr('实际','Actual'),C.fg,18)+text(577,253,tr('应接','Target'),C.muted,18)
+    const firstOff=counts.findIndex(c=>c.actual!==c.target)
+    let marked=''
+    counts.forEach(({name,actual,target},i)=>{
+      const x=674+i*69,on=i===col
+      if(on)out+=box(x-28,181,56,80,C.active,8,'none',.12)
+      let cells=text(x,200,name,on?C.active:C.fg,19,'middle')
+      if(edited||key!=='counts'||i<=col)cells+=text(x,227,actual,passColor(actual===target),21,'middle',700)
+      cells+=text(x,253,target,C.muted,19,'middle')
+      if(firstOff===i)marked=cells
+      else out+=cells
+      if(on)out+=line(x-18,232,x-18+36*travel,232,C.active,2)
+    })
+    out+=proof('counts',marked+(!edited&&key==='counts'&&col<3?'':middle(275,summary,off?C.active:C.cyan,18)))
+    if(!edited&&key==='counts')return out
+  }
   const pending=!edited&&key==='guess'
   out+=bg(pending?'guess':'score',290,115)
   out+=text(577,316,tr('接线','Wiring'),C.muted,18)+text(779,316,tr('错脚数','Errors'),C.muted,18,'middle')+
@@ -2073,6 +2166,57 @@ export function scene(s,id,t,L=0,fact=null,beat=null) {
   return `<g font-family="Arial, PingFang SC, Microsoft YaHei, sans-serif">${board(frame,r,id,t,L,edited,position,fact)}<g class="readout">${head}${panel(frame,r,id,t,L,edited,s,fact,position)}</g></g>`
 }
 
+// Keep the frozen handoff distinct from both the hypothetical scene and the
+// running lab. The selected evidence comes from the input, never the score.
+export function labOriginEvidence(origin,entry,pins,language=0) {
+ const T=(zh,en)=>language?en:zh
+ const {step,edited}=entry
+ const number=entry.i+1
+ const heading=T('第 '+number+' 步带入','From step '+number)
+ if(origin.shapes){
+  const trial=edited&&['slide','return','fit'].includes(step)
+  const points=['V','C'].map(id=>{
+   const r=origin.shapes.find(p=>p.id===id)
+   return id+' ('+r.x0+', '+r.y0+')'
+  })
+  return {heading,source:trial?T('实线，不含试算','Solid shapes only'):T('落格后的左下角','Snapped lower left'),points}
+ }
+ const mapping=new Map(pins.map(pin=>[pin.id,pin.net]))
+ const trial=(!edited&&step==='netFill')||(edited&&step==='restorePair')
+ const sources=['X0.S','X1.S'], gates=['X0.G','X1.G']
+ let keys
+ if(entry.moving?.length)keys=entry.moving
+ else if(step==='netFill'&&!edited||['swap','sources'].includes(step)||!edited&&['swapProof','restorePair'].includes(step))keys=sources
+ else if(['faultReport','faultGolden'].includes(step))keys=gates
+ else {
+  // Include the actual edited pin even if its new wire is already correct.
+  const focus=origin.change?.key
+  const errors=pins.filter(p=>!p.ok).map(p=>p.id)
+  const priority=step==='restorePair'&&!errors.includes(focus)?[...errors,focus]:[focus,...errors]
+  keys=[...new Set(priority.filter(k=>mapping.has(k)))].slice(0,2)
+ }
+ return {heading,source:entry.moving?.length?T('移动中，沿用原接线','In motion · last connected wires'):
+  trial?T('实接，不含试算','Actual wires only'):T('实际接线','Actual wiring'),
+  points:keys.map(key=>key+' → '+mapping.get(key))}
+}
+
+export function labChanges(origin,draft) {
+ if(origin.shapes){
+  const xy=r=>'('+r.x0+', '+r.y0+')'
+  return origin.shapes.flatMap(r=>{
+   const next=draft.shapes.find(p=>p.id===r.id)
+   return next.x0===r.x0&&next.y0===r.y0?[]:[{key:r.id,before:xy(r),after:xy(next)}]
+  })
+ }
+ return origin.layout.devices.flatMap(d=>{
+  const next=draft.layout.devices.find(p=>p.id===d.id)
+  return Object.entries(d.pins).flatMap(([pin,before])=>{
+   const after=next.pins[pin]
+   return before===after?[]:[{key:d.id+'.'+pin,before,after}]
+  })
+ })
+}
+
 // Tasks 1 and 2 are guided. Task 3 asks for a new counterexample on the same board.
 // The player supplies a snapped copy of the displayed frame and its actual solver result.
 // The grade depends on conditions, never on a unique set of coordinates or a prescribed move.
@@ -2171,7 +2315,7 @@ export function assessLab(model, result, level, language=0) {
   header:T('引脚数 · 实际 / 目标','Pins · actual / target'),
   rows:nets.map(q=>row(q.net+' → '+q.name,q.actual+' / '+q.want,q.actual===q.want)),
   note:transfer?T('差异 '+n+' 处 · 涉及 '+devices+' 只器件',n+' errors · '+devices+' devices affected'):
-   T('差异 '+n+' 处 · 基准通过 '+checked+' / '+checks.length,n+' mismatches · '+checked+' / '+checks.length+' checks pass'),
+   T('差异 '+n+' 处 · 基准通过 '+checked+' / '+checks.length,n+(n===1?' mismatch':' mismatches')+' · '+checked+' / '+checks.length+' checks pass'),
   method:T('每列分别数亮点，空心圆标出错接引脚的目标。数量吻合时，仍要沿每一行核对身份。','Count filled dots by column. Rings mark the correct nets of miswired pins. Check each row even if all counts match.'),
   controls:T('横拖亮点换线，轻点一行切到下一列。按 N 选引脚，方向键换线。','Drag a dot sideways or tap its row to cycle. Press N to select a pin and use the arrow keys to rewire.')}
 }
@@ -3189,28 +3333,18 @@ function play(route=''){
 const snapshot=()=>({s,i,t,edited,resumeAt,step:list[i].id,run:playing,answer:question?choice:null,picked,fact:activeFact,attempts})
 // Compare only solver inputs the learner can change. The entry can be a
 // transient demonstration frame, quite different from the stored example.
-function pinChanges(a,b){
- const changes=[]
- for(const d of a.layout.devices){
-  const other=b.layout.devices.find(o=>o.id===d.id)
-  for(const pin of Object.keys(d.pins)){
-   const before=d.pins[pin],after=other.pins[pin]
-   if(before!==after)changes.push({key:d.id+'.'+pin,before,after})
-  }
- }
- return changes
-}
 function sameInput(a,b){
  if(a.shapes)return a.shapes.every(r=>{
-  const other=b.shapes.find(o=>o.id===r.id)
-  return other&&['x0','x1','y0','y1'].every(k=>r[k]===other[k])
+  const next=b.shapes.find(p=>p.id===r.id)
+  return next&&['x0','y0','x1','y1'].every(k=>r[k]===next[k])
  })
- return !pinChanges(a,b).length
+ return !labChanges(a,b).length
 }
 function commit(next,before){
  // Only keep the immediately preceding input, never recursive history. When
  // returning from a lab this is the actual frame handed to the learner.
- if(next.shapes)next={...next,priorShapes:labSnapshot(before.s,before.step,before.t).shapes}
+ const origin=labSnapshot(before.s,before.step,before.t)
+ next=origin.shapes?{...next,priorShapes:origin.shapes}:{...next,priorLayout:origin.layout}
  undo.push(before);if(undo.length>40)undo.shift()
  resumeAt=before.step==='feedback'?before.resumeAt:before.step
  s=next;edited=true;attempts={};listView();go(list.findIndex(q=>q.id==='feedback'),0,before.run)
@@ -3279,6 +3413,8 @@ for(const type of ['pointerup','pointercancel']){
 // stays local until the learner deliberately brings the current design back.
 function labMode(active){
  $('film').classList.toggle('labActive',active)
+ if(active)board.setAttribute('aria-describedby','labGoal')
+ else board.removeAttribute('aria-describedby')
  for(const id of ['lab','labBack','labCoach','labGoal'])$(id).hidden=!active
  for(const id of ['lessonNav','labOpen','transcript'])$(id).hidden=active
  if(!active){
@@ -3291,7 +3427,9 @@ function openLab(){
  const entry=snapshot()
  cancel()
  const origin=labSnapshot(s,entry.step,t)
- lab={entry,origin,draft:origin,level:1,checked:false,hint:0,voice:false,log:[],past:[]}
+ // A moving contact can already cover the new column before that wire is active.
+ if(origin.layout)entry.moving=Object.keys(frameInput(s,entry.step,t).preview?.positions??{})
+ lab={entry,origin,pins:origin.layout?solve(origin).pins:null,draft:origin,level:1,checked:false,hint:0,voice:false,log:[],past:[]}
  labMode(true)
  picked=''
  renderLab()
@@ -3305,7 +3443,7 @@ function leaveLab(apply,freeze=false){
  else if(apply&&!sameInput(origin,draft)){
   // Narrate the net change across the whole lab, not an intermediate
   // reconnection of a pin the student already restored.
-  const changes=draft.layout?pinChanges(origin,draft):[]
+  const changes=draft.layout?labChanges(origin,draft):[]
   const change=changes.find(c=>c.key===draft.change?.key)||changes[0]
   const next=change?{...draft,change:{...change,scene:entry.step,movedCount:changes.length}}:draft
   commit(next,{...entry,run:true})
@@ -3332,7 +3470,7 @@ function labSpeak(report){
   voiceLabel()
  }
  if(!canSpeak||!synth||typeof SpeechSynthesisUtterance==='undefined'){failed();return}
- const text=$('labResult').textContent||report.goal
+ const text=$('labResult').textContent||$('labGoal').textContent
  const u=new SpeechSynthesisUtterance(text)
  u.lang=synthLang();u.rate=rate();u.onerror=failed
  u.onstart=u.onboundary=()=>{if(!finished&&mine===token)clearTimeout(waitTimer)}
@@ -3346,6 +3484,22 @@ function voiceLabel(){
  $('labVoiceNote').hidden=!lab.unavailable
  $('labVoiceNote').textContent=lab.unavailable?T('暂时无法朗读，仍可查看每次操作的结果。','Voice unavailable. Each change is still explained below.'):''
 }
+function labEvidence(changes){
+ const {heading,source,points}=labOriginEvidence(lab.origin,lab.entry,lab.pins,L)
+ const span=(text,tag='span')=>{const n=document.createElement(tag);n.textContent=text;return n}
+ // Keep the source visible throughout the lab, including after several edits.
+ $('labOrigin').replaceChildren(span(heading+' · '+source+' '),...points.map(p=>span(p+' ','b')))
+ const diff=$('labDelta')
+ diff.hidden=!changes.length
+ diff.replaceChildren()
+ if(!changes.length)return
+ const rows=changes.map(({key,before,after})=>{
+  const row=span('')
+  row.append(span(key+' ','b'),before+' → ',span(after,'strong'))
+  return row
+ })
+ diff.append(span(T('带回主课的改动','Changes to carry back'),'h3'),...rows)
+}
 function renderLab(speak=true){
  const {draft,level,checked,hint,log}=lab,report=labGrade(draft,level)
  const complete=checked&&report.pass
@@ -3353,7 +3507,7 @@ function renderLab(speak=true){
  $('film').dataset.cue='lab'
  $('topic').textContent='0'+level+' / '+report.title
  $('mode').textContent=T('进阶实验','Practice')
- $('labGoal').textContent=report.goal
+ $('labTask').textContent=report.goal+' '
  $('labTitle').textContent=T('实验步骤','Lab tasks')
  $('labPath').replaceChildren(...names.map((name,k)=>{
   const item=document.createElement('li')
@@ -3372,7 +3526,8 @@ function renderLab(speak=true){
  $('labLang').textContent=T('English','中文')
  $('labUndo').textContent=T('撤销','Undo')
  $('labUndo').disabled=!lab.past.length
- const changed=!sameInput(lab.origin,draft),step=lab.entry.i+1
+ const changes=labChanges(lab.origin,draft),changed=changes.length>0,step=lab.entry.i+1
+ labEvidence(changes)
  $('labFreeze').hidden=changed||lab.entry.edited
  $('labFreeze').textContent=T('固定此帧续讲','Use this frame as my case')
  $('labApply').textContent=changed?T('用当前结果续讲 →','Continue with my design →'):
@@ -3468,9 +3623,9 @@ board.onpointermove=e=>{
  const p=candidate(e,false)
  if(lab){
   labPaint(p,labGrade(labSnapshot(p,'feedback',1),lab.level))
-  $('labResult').textContent=''
+  // Do not collapse the preceding answer or move the board during a drag.
+  $('lab').classList.add('trying')
   delete $('labResult').dataset.pass
-  $('labNext').hidden=true
  }else{
   // A tap has a little motion. Do not reveal a hypothetical answer
   // on a recorded question until the learner actually starts dragging.
@@ -3498,7 +3653,7 @@ board.onpointerup=board.onpointercancel=board.onlostpointercapture=e=>{
  $('trialNote').hidden=true
  $('dragPreview').hidden=true
  $('dragPreview').textContent=''
- if(lab){if(apply)labEdit(next);else renderLab(false);return}
+ if(lab){$('lab').classList.remove('trying');if(apply)labEdit(next);else renderLab(false);return}
  if(apply&&!sameInput(labSnapshot(d.before.s,d.id,d.before.t),next))commit(next,d.before)
  else go(i,t,d.run,d.before.answer,'',d.before.fact)
 }
